@@ -3204,8 +3204,8 @@ BoxCollider:
   m_IsTrigger: 1
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 1.5, y: 2, z: 1.5}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.8000001, y: 2, z: 1.6666666}
+  m_Center: {x: 0, y: 0, z: -0.06666667}
 --- !u!1 &575951562
 GameObject:
   m_ObjectHideFlags: 0
@@ -3268,8 +3268,8 @@ BoxCollider:
   m_IsTrigger: 1
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 1.5, y: 2, z: 1.5}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1.8000001, y: 2, z: 1.6666666}
+  m_Center: {x: 0, y: 0, z: 0.06666667}
 --- !u!114 &575951567
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -83,6 +83,8 @@
 
 - [x] **Owner change 2026-12-14: always growing + per-fruit regrowth.** *(`GardenBed.autoPlant` (default on): the bed plants itself as soon as it exists and replants whenever empty; the plot advances every frame regardless of the player. `CropPlot`: after the first maturity each picked tomato starts its own 15 s regrow timer and ripens back individually (invariant ripe + regrowing = slots; picking clean → Regenerating; yield upgrades add growing slots). `CropPlotView` shows a swelling green tomato per regrowing slot. Edit Mode: 11 checks pass (pick 3 → 3 ripe + 3 regrowing; not back at 14.9 s, back at 15.1 s; staggered picks regrow separately; bonus slots; 20 000-step random run keeps the invariant and never exceeds 6 ripe). Play Mode: planted while the player stood elsewhere (0 players in zone), ripe with 6 while away; picked 3 → ready 3 / regrowing 3.)*
 
+- [x] **Garden zone reaches every side (owner report 2026-12-14: only the right side seemed to register).** *(Old trigger reached only 0.75 m past the bed edge = 0.25 m past where the 0.5 m-radius player stops, so any approach not pressed against the bed missed it. Both `TomatoHarvestZone` boxes now cover the bed + 1.2 m on every side, 0.8 m on the side facing the other bed so the two never overlap (world x 7.3–12.7; z −1.3–3.7 and −6.3–−1.3). Play Mode: player 1.1 m off left/right/back/front and at all 4 corners → in zone; between the beds and 2.7 m off → not in zone. Earlier probe: pressed against each side → in zone on all 4.)*
+
 **Exit gate:** Crops mature, player harvests them, shelf fills visibly in a uniform slope, quantities stay consistent.
 
 ### Phase 3 — Customers, store opening and checkout
