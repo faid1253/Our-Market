@@ -44,6 +44,16 @@ public class ItemViewList
         Transform parent,
         Func<int, Vector3> localPositionForIndex)
     {
+        Sync(items, parent, localPositionForIndex, Quaternion.identity);
+    }
+
+    /// <summary>As <see cref="Sync(IReadOnlyList{ItemDefinition}, Transform, Func{int, Vector3})"/> with a local rotation for every view (e.g. corn cobs lying down).</summary>
+    public void Sync(
+        IReadOnlyList<ItemDefinition> items,
+        Transform parent,
+        Func<int, Vector3> localPositionForIndex,
+        Quaternion localRotation)
+    {
         int keep = 0;
 
         while (keep < views.Count && keep < items.Count &&
@@ -65,7 +75,7 @@ public class ItemViewList
         {
             ItemDefinition item = items[i];
             Vector3 local = localPositionForIndex(i);
-            GameObject view = Spawn(item, parent, local);
+            GameObject view = Spawn(item, parent, local, localRotation);
             if (view != null)
                 ItemViewMotion.Begin(view, local, TakeDeparture(item));
             views.Add(view);
@@ -101,7 +111,7 @@ public class ItemViewList
         viewItems.Clear();
     }
 
-    private static GameObject Spawn(ItemDefinition item, Transform parent, Vector3 localPosition)
+    private static GameObject Spawn(ItemDefinition item, Transform parent, Vector3 localPosition, Quaternion localRotation)
     {
         if (item == null || item.VisualPrefab == null || parent == null)
         {
@@ -111,7 +121,7 @@ public class ItemViewList
 
         GameObject view = UnityEngine.Object.Instantiate(item.VisualPrefab, parent);
         view.transform.localPosition = localPosition;
-        view.transform.localRotation = Quaternion.identity;
+        view.transform.localRotation = localRotation;
 
         // Views are purely visual: they must not push the player or block zones.
         foreach (Collider col in view.GetComponentsInChildren<Collider>())

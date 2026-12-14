@@ -42,7 +42,7 @@ public class MarketProgression : MonoBehaviour
     [Header("Game state")]
     [SerializeField] private PlayerCarryStack player;
     [SerializeField] private GardenBed starterGarden;
-    [SerializeField] private TomatoShelf shelf;
+    [SerializeField] private DisplayShelf shelf;
     [SerializeField] private CheckoutStation checkout;
     [SerializeField] private CashPile cashPile;
     [SerializeField] private CustomerSpawner spawner;

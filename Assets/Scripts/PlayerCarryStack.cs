@@ -26,6 +26,7 @@ public class PlayerCarryStack : MonoBehaviour
             if (carried == null)
             {
                 carried = new ItemContainer("Player carry", carryCapacity);
+                carried.SingleItemType = true; // one product type per stack (expansion §3.3)
                 carried.Changed += OnCarriedChanged;
             }
 

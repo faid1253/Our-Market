@@ -17,6 +17,13 @@ public class ItemContainer
     /// <summary>Optional filter; null accepts any item.</summary>
     public ItemDefinition AcceptedItem { get; set; }
 
+    /// <summary>
+    /// When true only one kind of item may be held at a time (the player's
+    /// carry stack, expansion spec §3.3): a different item is refused, never
+    /// merged or dropped.
+    /// </summary>
+    public bool SingleItemType { get; set; }
+
     /// <summary>Human-readable name for logs and assertions.</summary>
     public string Label { get; }
 
@@ -52,7 +59,8 @@ public class ItemContainer
 
     public bool CanAccept(ItemDefinition item)
     {
-        return item != null && !IsFull && (AcceptedItem == null || AcceptedItem == item);
+        return item != null && !IsFull && (AcceptedItem == null || AcceptedItem == item) &&
+               (!SingleItemType || items.Count == 0 || items[0] == item);
     }
 
     /// <summary>Raising capacity never removes items; lowering it below Count is refused.</summary>

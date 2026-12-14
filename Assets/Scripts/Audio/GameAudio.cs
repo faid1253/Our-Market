@@ -9,7 +9,10 @@ public enum GameSfx
     FundTick,
     BuildComplete,
     Upgrade,
-    UiClick
+    UiClick,
+    MachineStart,
+    MachineDone,
+    AnimalProduce
 }
 
 /// <summary>
@@ -162,6 +165,9 @@ public class GameAudio : MonoBehaviour
         clips[(int)GameSfx.BuildComplete] = Notes("sfx_build", new[] { 523.25f, 659.25f, 783.99f, 1046.5f }, 0.09f, 0.5f, 0.4f);
         clips[(int)GameSfx.Upgrade] = Notes("sfx_upgrade", new[] { 659.25f, 783.99f, 987.77f, 1318.5f, 1567.98f }, 0.06f, 0.4f, 0.35f);
         clips[(int)GameSfx.UiClick] = Sweep("sfx_click", 900f, 1100f, 0.03f, 0.3f);
+        clips[(int)GameSfx.MachineStart] = Sweep("sfx_machine_start", 180f, 320f, 0.22f, 0.35f);
+        clips[(int)GameSfx.MachineDone] = Notes("sfx_machine_done", new[] { 783.99f, 1046.5f }, 0.08f, 0.3f, 0.35f);
+        clips[(int)GameSfx.AnimalProduce] = Sweep("sfx_animal", 620f, 380f, 0.16f, 0.3f);
         clips[clips.Length - 1] = Music();
     }
 

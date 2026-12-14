@@ -21,6 +21,11 @@ public class SidePanel : MonoBehaviour
     [SerializeField] private SaveService saveService;
     [SerializeField] private List<UpgradeZone> upgrades = new List<UpgradeZone>();
     [SerializeField] private List<ConstructionZone> constructions = new List<ConstructionZone>();
+    [Tooltip("Helper whose job can be chosen on the Upgrades page (optional).")]
+    [SerializeField] private HelperWorker helper;
+    [Tooltip("Machines with more than one recipe get recipe buttons on the Upgrades page.")]
+    [SerializeField] private List<ProcessingStation> stations = new List<ProcessingStation>();
+    [SerializeField] private ExpansionProgression expansion;
 
     [Header("Look")]
     [SerializeField] private float iconSize = 118f;
@@ -44,6 +49,14 @@ public class SidePanel : MonoBehaviour
     private RectTransform pageBody;
     private readonly List<Text> rows = new List<Text>();
 
+    private class Choice
+    {
+        public Image Image;
+        public System.Func<bool> Selected;
+        public System.Func<bool> Available;
+    }
+    private readonly List<Choice> choices = new List<Choice>();
+
     private Page openPage = Page.None;
     private bool collapsed;
     private float refreshTimer;
@@ -63,7 +76,7 @@ public class SidePanel : MonoBehaviour
 
     private void Update()
     {
-        if (openPage != Page.Upgrades && openPage != Page.Build)
+        if (openPage != Page.Upgrades && openPage != Page.Build && openPage != Page.Expand)
             return;
 
         refreshTimer -= Time.unscaledDeltaTime;
@@ -111,13 +124,18 @@ public class SidePanel : MonoBehaviour
         switch (page)
         {
             case Page.Upgrades:
+                refreshTimer = 0f;
+                RefreshRows();
+                AddChoiceRows();
+                RefreshChoices();
+                break;
             case Page.Build:
                 refreshTimer = 0f;
                 RefreshRows();
                 break;
             case Page.Expand:
-                AddRow("<b>New areas</b>\nMore land, new crops and new shop types will be added in a later update.", 30);
-                AddRow("<i>Coming soon</i>", 28);
+                refreshTimer = 0f;
+                RefreshRows();
                 break;
             case Page.Friends:
                 AddRow("<b>Play with friends</b>\nInviting friends to your market is planned for a future update.", 30);
@@ -144,13 +162,116 @@ public class SidePanel : MonoBehaviour
             EnsureRows(upgrades.Count + 1);
             for (int i = 0; i < upgrades.Count; i++)
                 rows[i].text = UpgradeRow(upgrades[i]);
-            rows[upgrades.Count].text = "<b>Workers</b>\n<size=24>Hire helpers - coming in a later update</size>";
+            rows[upgrades.Count].text = HelperRow();
+            RefreshChoices();
+        }
+        else if (openPage == Page.Expand)
+        {
+            EnsureRows(2);
+            rows[0].text = MarketProgressRow();
+            rows[1].text = "<b>New shops</b>\n<size=24>A second business (like a pizza shop) opens in a later update, once this market is well grown.</size>";
         }
         else if (openPage == Page.Build)
         {
             EnsureRows(constructions.Count);
             for (int i = 0; i < constructions.Count; i++)
                 rows[i].text = BuildRow(constructions[i]);
+        }
+    }
+
+    private string HelperRow()
+    {
+        if (helper == null)
+            return "<b>Helper</b>\n<size=24>Not available</size>";
+        if (!helper.gameObject.activeInHierarchy)
+            return "<b>Helper</b>\n<size=24>Build the Helper's Hut to hire a helper</size>";
+        return "<b>" + helper.WorkerName + "</b>  (" + helper.AssignedName + ")\n<size=24>Mood: " + helper.Mood +
+               "   Trips: " + helper.Trips + "</size>";
+    }
+
+    private string MarketProgressRow()
+    {
+        if (expansion == null)
+            return "<b>Market progress</b>";
+        int built = 0, total = 0;
+        string next = "";
+        foreach (ExpansionProgression.Entry e in expansion.Entries)
+        {
+            if (e == null || e.pad == null) continue;
+            total++;
+            if (e.pad.IsBuilt) built++;
+            else if (next.Length == 0 && expansion.IsAvailable(e)) next = e.pad.DisplayName.Replace("\n", " ");
+        }
+        return "<b>Market progress</b>  " + built + " / " + total + " built\n<size=24>" +
+               (next.Length > 0 ? "Next: " + next : built == total && total > 0 ? "Everything is built!" : "Finish your starter market first") + "</size>";
+    }
+
+    // Helper job buttons and recipe buttons (deliberate choices; menus are allowed here).
+    private void AddChoiceRows()
+    {
+        choices.Clear();
+
+        if (helper != null)
+        {
+            List<string> labels = new List<string> { "Rest" };
+            for (int i = 0; i < helper.Jobs.Count; i++) labels.Add(helper.Jobs[i].displayName);
+            RectTransform row = MakeChoiceRow("HelperJobs");
+            for (int i = 0; i < labels.Count; i++)
+            {
+                int job = i - 1;
+                AddChoiceButton(row, labels[i], () => helper.Assign(job),
+                    () => helper.AssignedJob == job, () => helper.gameObject.activeInHierarchy);
+            }
+        }
+
+        foreach (ProcessingStation st in stations)
+        {
+            if (st == null || st.Recipes.Count < 2) continue;
+            ProcessingStation station = st;
+            Text label = MakeText("RecipeLabel", pageBody, "<b>" + st.DisplayName + "</b>  makes:", 28, TextAnchor.LowerLeft);
+            label.gameObject.AddComponent<LayoutElement>().minHeight = 40f;
+            RectTransform row = MakeChoiceRow(st.DisplayName + "Recipes");
+            for (int i = 0; i < st.Recipes.Count; i++)
+            {
+                int index = i;
+                AddChoiceButton(row, st.Recipes[i].DisplayName, () => station.SelectRecipe(index),
+                    () => station.SelectedIndex == index, () => station.gameObject.activeInHierarchy);
+            }
+        }
+    }
+
+    private RectTransform MakeChoiceRow(string name)
+    {
+        RectTransform row = MakeRect(name, pageBody);
+        HorizontalLayoutGroup h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.spacing = 10f;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = true;
+        h.childForceExpandHeight = true;
+        row.gameObject.AddComponent<LayoutElement>().minHeight = 66f;
+        return row;
+    }
+
+    private void AddChoiceButton(RectTransform row, string label, System.Action onClick, System.Func<bool> selected, System.Func<bool> available)
+    {
+        Button b = MakeButton(label, row, label, "", out Image img, out Text t);
+        t.fontSize = 26;
+        b.onClick.AddListener(() =>
+        {
+            GameAudio.Play(GameSfx.UiClick);
+            if (available()) onClick();
+            RefreshChoices();
+        });
+        choices.Add(new Choice { Image = img, Selected = selected, Available = available });
+    }
+
+    private void RefreshChoices()
+    {
+        foreach (Choice c in choices)
+        {
+            if (c.Image == null) continue;
+            bool on = c.Available();
+            c.Image.color = !on ? new Color(0.85f, 0.82f, 0.76f, 0.6f) : c.Selected() ? iconActiveColor : iconColor;
         }
     }
 
@@ -260,6 +381,7 @@ public class SidePanel : MonoBehaviour
     private void ClearBody()
     {
         rows.Clear();
+        choices.Clear();
         // Detach and hide now: Destroy only happens at the end of the frame.
         for (int i = pageBody.childCount - 1; i >= 0; i--)
         {

@@ -14,11 +14,12 @@ public enum CustomerState
 }
 
 /// <summary>
-/// One customer: walk to the shelf → take real shelf stock → walk to the
+/// One customer: walk to a display → take real shelf stock → walk to the
 /// queue → wait → checkout (started by <see cref="CheckoutStation"/>) →
 /// exit → despawn. Movement follows waypoints laid out over open floor
-/// (no NavMesh yet). Purchased items are real items moved from the shelf's
-/// container into <see cref="Held"/>.
+/// (no NavMesh yet): the shelf's approach path, its spot, then its leave
+/// path and the queue entry. Purchased items are real items moved from the
+/// shelf's container into <see cref="Held"/>.
 /// </summary>
 public class CustomerController : MonoBehaviour
 {
@@ -34,16 +35,18 @@ public class CustomerController : MonoBehaviour
     private readonly Queue<Vector3> path = new Queue<Vector3>();
     private readonly ItemViewList heldViews = new ItemViewList();
 
-    private TomatoShelf shelf;
+    private DisplayShelf shelf;
     private CheckoutQueue queue;
     private Vector3[] exitPath;
+    private Vector3[] toQueuePath;
+    private Vector3 shelfFacing = Vector3.forward;
     private int wantCount;
     private float stateTimer;
     private float takeTimer;
 
     public CustomerState State { get; private set; } = CustomerState.WalkToShelf;
     public ItemContainer Held { get; private set; }
-    public TomatoShelf Shelf => shelf;
+    public DisplayShelf Shelf => shelf;
 
     /// <summary>True when standing at the front of the line, ready to be served.</summary>
     public bool IsReadyForCheckout =>
@@ -64,19 +67,26 @@ public class CustomerController : MonoBehaviour
 
     public event Action<CustomerController> Despawned;
 
-    public void Initialize(TomatoShelf targetShelf, Vector3 shelfSpot, CheckoutQueue checkoutQueue,
-        Vector3[] exitWaypoints, int itemsWanted)
+    /// <param name="toShelf">Waypoints ending at the spot in front of the shelf.</param>
+    /// <param name="facing">Direction to face while taking stock.</param>
+    /// <param name="toQueue">Waypoints walked after shopping, before the queue entry.</param>
+    public void Initialize(DisplayShelf targetShelf, Vector3[] toShelf, Vector3 facing, Vector3[] toQueue,
+        CheckoutQueue checkoutQueue, Vector3[] exitWaypoints, int itemsWanted)
     {
         shelf = targetShelf;
         queue = checkoutQueue;
         exitPath = exitWaypoints ?? new Vector3[0];
+        toQueuePath = toQueue ?? new Vector3[0];
+        shelfFacing = facing.sqrMagnitude > 0.0001f ? facing : Vector3.forward;
         wantCount = Mathf.Max(1, itemsWanted);
 
         Held = new ItemContainer(name + " basket", wantCount, shelf != null ? shelf.AcceptedItem : null);
         Held.Changed += OnHeldChanged;
 
         path.Clear();
-        path.Enqueue(shelfSpot);
+        if (toShelf != null)
+            foreach (Vector3 p in toShelf)
+                path.Enqueue(p);
         SetState(CustomerState.WalkToShelf);
     }
 
@@ -129,7 +139,7 @@ public class CustomerController : MonoBehaviour
 
     private void UpdateTakeStock()
     {
-        FaceDirection(Vector3.forward);
+        FaceDirection(shelfFacing);
 
         takeTimer -= Time.deltaTime;
         if (takeTimer <= 0f && shelf != null && !Held.IsFull)
@@ -158,8 +168,11 @@ public class CustomerController : MonoBehaviour
     private void GoToQueue()
     {
         path.Clear();
+        foreach (Vector3 p in toQueuePath)
+            path.Enqueue(p);
         path.Enqueue(queue.EntryPosition);
-        queue.Join(this);
+        // Joins the line on arrival at the entry, so a shopper still walking
+        // back from a far display never holds up customers already waiting.
         SetState(CustomerState.WalkToQueue);
     }
 
@@ -170,6 +183,9 @@ public class CustomerController : MonoBehaviour
             FollowPath();
             return;
         }
+
+        if (queue.IndexOf(this) < 0)
+            queue.Join(this);
 
         // Keep walking up to the current slot as the line advances.
         Vector3 slot = queue.SlotPosition(queue.IndexOf(this));

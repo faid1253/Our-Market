@@ -9,11 +9,14 @@ using UnityEngine;
 ///
 /// Version history:
 ///   1 — first schema (2026-12-14).
+///   2 — expansion (2026-12-14): processing stations, animal pens, the
+///       helper. A version-1 file loads as-is (the new lists are empty).
 /// </summary>
 [Serializable]
 public class SaveData
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
+    public const int OldestSupportedVersion = 1;
 
     public int version = CurrentVersion;
     public string savedAtUtc = "";
@@ -27,6 +30,10 @@ public class SaveData
     public List<GardenSave> gardens = new List<GardenSave>();
     public List<StackSave> shelves = new List<StackSave>();
     public StackSave carried = new StackSave();
+
+    public List<StationSave> stations = new List<StationSave>();
+    public List<PenSave> pens = new List<PenSave>();
+    public HelperSave helper = new HelperSave();
 
     public bool hasPlayerPosition;
     public Vector3 playerPosition;
@@ -57,6 +64,36 @@ public class GardenSave
     public int ready;
     public float[] regrowing = new float[0];
     public int yieldBonus;
+}
+
+[Serializable]
+public class StationSave
+{
+    public string id = "";
+    public string selectedRecipe = "";
+    public List<string> input = new List<string>();
+    public List<string> output = new List<string>();
+    public string activeRecipe = "";
+    public float progress;
+}
+
+[Serializable]
+public class PenSave
+{
+    public string id = "";
+    public List<string> trough = new List<string>();
+    public int feedPortions;
+    public float[] cycles = new float[0];
+    public List<string> output = new List<string>();
+}
+
+[Serializable]
+public class HelperSave
+{
+    public bool present;
+    public string job = "";
+    public List<string> carried = new List<string>();
+    public int trips;
 }
 
 [Serializable]

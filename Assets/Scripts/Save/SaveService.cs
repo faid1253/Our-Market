@@ -19,6 +19,11 @@ using UnityEngine.SceneManagement;
 /// - Customers are not saved: items a customer took but has not paid for
 ///   go back to the shelf in the save (no loss, no duplication). Paid cash
 ///   still on the counter is saved.
+/// - Expansion (version 2): machines, animal pens and the helper are saved
+///   by stable ID. After loading, time spent away (capped by
+///   maxOfflineSeconds) is simulated in small steps through the same rules
+///   as live play, so crops, machines and animals only produce what their
+///   inputs, feed and tray space allow.
 /// </summary>
 [DefaultExecutionOrder(1000)]
 public class SaveService : MonoBehaviour
@@ -36,7 +41,17 @@ public class SaveService : MonoBehaviour
     [SerializeField] private List<ConstructionZone> constructions = new List<ConstructionZone>();
     [SerializeField] private List<UpgradeZone> upgrades = new List<UpgradeZone>();
     [SerializeField] private List<GardenBed> gardens = new List<GardenBed>();
-    [SerializeField] private List<TomatoShelf> shelves = new List<TomatoShelf>();
+    [SerializeField] private List<DisplayShelf> shelves = new List<DisplayShelf>();
+    [SerializeField] private List<ProcessingStation> stations = new List<ProcessingStation>();
+    [SerializeField] private List<AnimalPen> pens = new List<AnimalPen>();
+    [SerializeField] private HelperWorker helper;
+    [SerializeField] private ExpansionProgression expansion;
+
+    [Header("Time away")]
+    [SerializeField] private bool simulateTimeAway = true;
+    [Tooltip("Most seconds of time away that are simulated on load.")]
+    [Min(0f)] [SerializeField] private float maxOfflineSeconds = 1800f;
+    [Min(0.1f)] [SerializeField] private float offlineStep = 1f;
 
     [Tooltip("Every item that can be saved, looked up by ItemDefinition.ItemId.")]
     [SerializeField] private List<ItemDefinition> itemCatalog = new List<ItemDefinition>();
@@ -48,6 +63,7 @@ public class SaveService : MonoBehaviour
     public string SavePath => Path.Combine(Application.persistentDataPath, fileName);
     public string LastLoadResult { get; private set; } = "not loaded";
     public int SaveCount { get; private set; }
+    public float LastOfflineSeconds { get; private set; }
 
     private void Start()
     {
@@ -144,9 +160,9 @@ public class SaveService : MonoBehaviour
         }
 
         // Items held by customers who have not paid go back to their shelf.
-        Dictionary<TomatoShelf, int> returned = UnpaidCustomerItems();
+        Dictionary<DisplayShelf, int> returned = UnpaidCustomerItems();
 
-        foreach (TomatoShelf shelf in shelves)
+        foreach (DisplayShelf shelf in shelves)
         {
             if (shelf == null) continue;
             StackSave s = new StackSave { id = shelf.ShelfId };
@@ -160,6 +176,38 @@ public class SaveService : MonoBehaviour
             data.shelves.Add(s);
         }
 
+        foreach (ProcessingStation st in stations)
+        {
+            if (st == null || !st.gameObject.activeInHierarchy) continue; // not built yet
+            StationSave ss = new StationSave
+            {
+                id = st.StationId,
+                selectedRecipe = st.SelectedRecipe != null ? st.SelectedRecipe.RecipeId : "",
+                activeRecipe = st.ActiveRecipe != null ? st.ActiveRecipe.RecipeId : "",
+                progress = st.ProgressSeconds
+            };
+            AddIds(ss.input, st.Input);
+            AddIds(ss.output, st.Output);
+            data.stations.Add(ss);
+        }
+
+        foreach (AnimalPen pen in pens)
+        {
+            if (pen == null || !pen.gameObject.activeInHierarchy) continue;
+            PenSave ps = new PenSave { id = pen.PenId, feedPortions = pen.FeedPortions, cycles = pen.CycleSnapshot() };
+            AddIds(ps.trough, pen.Trough);
+            AddIds(ps.output, pen.Output);
+            data.pens.Add(ps);
+        }
+
+        if (helper != null && helper.gameObject.activeInHierarchy)
+        {
+            data.helper.present = true;
+            data.helper.job = helper.AssignedJob >= 0 ? helper.Jobs[helper.AssignedJob].jobId : "";
+            data.helper.trips = helper.Trips;
+            AddIds(data.helper.carried, helper.Carried);
+        }
+
         if (player != null)
         {
             data.carried.id = "player";
@@ -171,16 +219,18 @@ public class SaveService : MonoBehaviour
         return data;
     }
 
-    private static void AddItems(StackSave save, ItemContainer container)
+    private static void AddItems(StackSave save, ItemContainer container) => AddIds(save.items, container);
+
+    private static void AddIds(List<string> ids, ItemContainer container)
     {
         for (int i = 0; i < container.Items.Count; i++)
             if (container.Items[i] != null)
-                save.items.Add(container.Items[i].ItemId);
+                ids.Add(container.Items[i].ItemId);
     }
 
-    private static Dictionary<TomatoShelf, int> UnpaidCustomerItems()
+    private static Dictionary<DisplayShelf, int> UnpaidCustomerItems()
     {
-        Dictionary<TomatoShelf, int> result = new Dictionary<TomatoShelf, int>();
+        Dictionary<DisplayShelf, int> result = new Dictionary<DisplayShelf, int>();
         foreach (CustomerController c in FindObjectsOfType<CustomerController>())
         {
             if (c.Held == null || c.Held.Count == 0 || c.State >= CustomerState.Exit || c.Shelf == null)
@@ -216,7 +266,7 @@ public class SaveService : MonoBehaviour
             return;
         }
 
-        if (data.version < 1 || data.version > SaveData.CurrentVersion)
+        if (data.version < SaveData.OldestSupportedVersion || data.version > SaveData.CurrentVersion)
         {
             KeepBadFile(path, "unsupported version " + data.version);
             return;
@@ -261,6 +311,10 @@ public class SaveService : MonoBehaviour
                 zone.RestoreSaved(p.paid, state);
         }
 
+        // 2b. Expansion pads: show every pad whose requirements are now
+        // built, in dependency order, so built fields / machines / pens exist.
+        if (expansion != null) expansion.ResolveNow();
+
         // 3. Gardens (needs their bed built).
         foreach (GardenSave g in data.gardens)
         {
@@ -282,10 +336,31 @@ public class SaveService : MonoBehaviour
         if (economy != null) economy.Wallet.Restore(data.money);
         if (cashPile != null) cashPile.Restore(data.cashOnCounter);
 
+        // 5b. Machines, animals and the helper (all built by now).
+        foreach (StationSave ss in data.stations)
+        {
+            ProcessingStation st = stations.Find(x => x != null && x.StationId == ss.id);
+            if (st == null || !st.gameObject.activeInHierarchy) continue;
+            int sel = 0;
+            for (int i = 0; i < st.Recipes.Count; i++)
+                if (st.Recipes[i] != null && st.Recipes[i].RecipeId == ss.selectedRecipe) sel = i;
+            st.RestoreSaved(sel, Items(ss.input), Items(ss.output), st.FindRecipe(ss.activeRecipe), ss.progress);
+        }
+
+        foreach (PenSave ps in data.pens)
+        {
+            AnimalPen pen = pens.Find(x => x != null && x.PenId == ps.id);
+            if (pen == null || !pen.gameObject.activeInHierarchy) continue;
+            pen.RestoreSaved(Items(ps.trough), ps.feedPortions, ps.cycles, Items(ps.output));
+        }
+
+        if (helper != null && data.helper != null && data.helper.present && helper.gameObject.activeInHierarchy)
+            helper.RestoreSaved(helper.JobIndex(data.helper.job), Items(data.helper.carried), data.helper.trips);
+
         // 6. Items: re-created once on the fresh, empty containers.
         foreach (StackSave s in data.shelves)
         {
-            TomatoShelf shelf = shelves.Find(x => x != null && x.ShelfId == s.id);
+            DisplayShelf shelf = shelves.Find(x => x != null && x.ShelfId == s.id);
             if (shelf != null) RestoreItems(s, shelf.Stock);
         }
 
@@ -304,6 +379,52 @@ public class SaveService : MonoBehaviour
                 if (cam != null) cam.SnapToTarget();
             }
         }
+
+        // 7. Time away, through the live rules (bounded by inputs, feed and space).
+        SimulateTimeAway(data.savedAtUtc);
+
+        // 8. Nothing already on screen is announced as new.
+        if (expansion != null) expansion.MarkCurrentAsSeen();
+    }
+
+    private void SimulateTimeAway(string savedAtUtc)
+    {
+        LastOfflineSeconds = 0f;
+        DateTime saved;
+        if (!simulateTimeAway || string.IsNullOrEmpty(savedAtUtc) ||
+            !DateTime.TryParse(savedAtUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out saved))
+            return;
+
+        double away = (DateTime.UtcNow - saved.ToUniversalTime()).TotalSeconds;
+        if (away <= offlineStep) return; // clock moved back or an instant reload
+        float seconds = (float)Math.Min(away, maxOfflineSeconds);
+        LastOfflineSeconds = seconds;
+
+        for (float t = 0f; t < seconds; t += offlineStep)
+        {
+            float dt = Mathf.Min(offlineStep, seconds - t);
+            foreach (GardenBed bed in gardens)
+                if (bed != null && bed.Plot != null && bed.isActiveAndEnabled) bed.Plot.Advance(dt);
+            foreach (ProcessingStation st in stations)
+                if (st != null && st.isActiveAndEnabled) st.Advance(dt);
+            foreach (AnimalPen pen in pens)
+                if (pen != null && pen.isActiveAndEnabled) pen.Advance(dt);
+        }
+
+        Debug.Log("Welcome back: simulated " + Mathf.RoundToInt(seconds) + " s away (cap " + maxOfflineSeconds + " s).", this);
+    }
+
+    private List<ItemDefinition> Items(List<string> ids)
+    {
+        List<ItemDefinition> list = new List<ItemDefinition>();
+        if (ids == null) return list;
+        foreach (string id in ids)
+        {
+            ItemDefinition item = itemCatalog.Find(d => d != null && d.ItemId == id);
+            if (item != null) list.Add(item);
+            else Debug.LogWarning("Save has unknown item '" + id + "'; skipped.", this);
+        }
+        return list;
     }
 
     private void RestoreItems(StackSave save, ItemContainer container)

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff31f4cc2b5b77e4e896e62498f1b9b7, type: 3}
+  m_Name: Bread
+  m_EditorClassIdentifier: 
+  itemId: bread
+  displayName: Bread
+  category: 3
+  visualPrefab: {fileID: 1431512458838752898, guid: 672db161fa755804fbb7439ea88fa1b0, type: 3}
+  stackHeight: 0.24
+  saleValue: 24

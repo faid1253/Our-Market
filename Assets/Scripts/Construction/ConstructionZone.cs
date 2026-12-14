@@ -29,6 +29,8 @@ public class ConstructionZone : MonoBehaviour
     [SerializeField] private GameObject marker;
     [Tooltip("Object enabled when construction completes (inactive until then).")]
     [SerializeField] private GameObject builtObject;
+    [Tooltip("Objects switched off when construction completes (e.g. a wall replaced by a doorway).")]
+    [SerializeField] private GameObject[] hideWhenBuilt = new GameObject[0];
 
     [Header("Marker display")]
     [SerializeField] private TextMesh label;
@@ -47,6 +49,8 @@ public class ConstructionZone : MonoBehaviour
     public ConstructionProject Project => project;
     public string DisplayName => string.IsNullOrEmpty(displayName) ? projectId : displayName;
     public string ProjectId => projectId;
+    public GameObject BuiltObject => builtObject;
+    public bool IsBuilt => project != null && project.State == ConstructionState.Built;
 
     /// <summary>
     /// Load path: applies saved progress silently (a finished build appears
@@ -172,6 +176,9 @@ public class ConstructionZone : MonoBehaviour
                         builtObject.transform.localScale = builtScale;
                         builtObject.SetActive(true);
                     }
+                    if (hideWhenBuilt != null)
+                        foreach (GameObject go in hideWhenBuilt)
+                            if (go != null) go.SetActive(false);
                     if (!restoring)
                     {
                         Debug.Log("Built: " + projectId + " ($" + changed.Cost + ").");
