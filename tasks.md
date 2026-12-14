@@ -101,18 +101,18 @@
 
 ### Phase 4 — Economy and paid construction
 
-- [ ] Centralize integer market money and validated debit/credit operations.
-- [ ] Implement construction state machine (locked / available / partly funded / building / built).
-- [ ] Add visible purchase-zone amount, cost and progress feedback.
-- [ ] Activate after continuous 0.5s occupancy; reset unspent activation dwell on exit.
-- [ ] Transfer coins at 0.05s intervals based on **original cost / 90 ticks**.
-- [ ] Cap each payment to remaining cost and available money.
-- [ ] Verify affordable 20, 50, 100, 300, 500, 1,000, 5,000 and 10,000 funding within 5s total.
-- [ ] Preserve partial funding on exit or insufficient balance; rate unchanged by contributions already made.
-- [ ] After fully paid, animate construction for ~1.5s and instantiate/enable built object.
-- [ ] Prevent repeat spending on built projects; update unlock/progression data.
+- [x] Centralize integer market money and validated debit/credit operations. *(Phase 3 `Wallet` (int; TryAdd/TrySpend refuse non-positive, overspend, overflow) owned by `MarketEconomy`; funding spends only through `Wallet.TrySpend`.)*
+- [x] Implement construction state machine (locked / available / partly funded / building / built). *(2026-12-14: `Assets/Scripts/Construction/ConstructionProject.cs` (plain C#, `Restore` for saves: overpaid/finished data restores as Built, never replays a build). Edit Mode checks all pass, incl. locked refuses payment, unlock, restore clamping.)*
+- [x] Add visible purchase-zone amount, cost and progress feedback. *(`ConstructionZone` marker: cream pad, "$paid / $cost" TextMesh facing the camera (dark brown after a readability fix), gold fill bar growing from the left. Play Mode: "$30 / $50", fill 0.60 after partial funding. Placeholder art.)*
+- [x] Activate after continuous 0.5s occupancy; reset unspent activation dwell on exit. *(ProximityZone Continuous 0.5/0.05, maxTicksPerFrame 10. Play Mode: first payment +0.500/+0.501 s after entry; 9 in/out toggles of 0.3 s → 0 payments.)*
+- [x] Transfer coins at 0.05s intervals based on **original cost / 90 ticks**. *(`ComputePerTick` = max(1, ceil(P/90)) in integer math; matches the formula for every P in 1..100,000. Play Mode $10,000: 90 payments, max gap 0.054 s.)*
+- [x] Cap each payment to remaining cost and available money. *(P=95: per tick 2, last payment 1. $30 wallet on $50 → exactly 30 paid, wallet 0, never negative.)*
+- [x] Verify affordable 20, 50, 100, 300, 500, 1,000, 5,000 and 10,000 funding within 5s total. *(Tick math (Edit Mode): 1.45 / 2.95 / 2.95 / 4.20 / 4.65 / 4.65 / 4.95 / 4.95 s; all P ≤ 100,000 finish within 90 ticks = 4.95 s. Play Mode measured from entry: $50 last payment +2.951 s, $10,000 +4.950 s; $500 span 4.150 s over 84 payments (+0.5 activation = 4.65 s).)*
+- [x] Preserve partial funding on exit or insufficient balance; rate unchanged by contributions already made. *(Play Mode: $30 of $50 kept after leaving; re-entry paid the remaining 20 at the same $1/tick. Edit Mode: $500 project at $6/tick before and after partial funding.)*
+- [x] After fully paid, animate construction for ~1.5s and instantiate/enable built object. *(Built object grows in from its ground pivot (ease-out-back) for buildDuration 1.5 s (Range 1–2), then exact scale; "Built" log 1.50 s after the last payment. First project: `Build_GardenBed2` ($50 pad at 10,·,−6.6) enables `Gardenbed2` + `GardenPlantView2` at (10, 0.3, −3.6); Play Mode: the new bed planted on its own (independent `CropPlot`).)*
+- [x] Prevent repeat spending on built projects; update unlock/progression data. *(Building/Built refuse `FundTick`; the zone disables itself when fully paid and the marker hides. Fixed a found bug: Unity sends trigger messages to disabled scripts, so a disabled `ProximityZone` re-registered the player — it now ignores triggers while disabled (one entry per visit confirmed). Progression unlocks are Phase 5.)*
 - [ ] Add configurable upgrades: carry limit, movement speed, garden/shelf capacity; reserve worker upgrades for later.
-- [ ] Test rapidly entering/leaving zones and concurrent payment requests (simulation).
+- [x] Test rapidly entering/leaving zones and concurrent payment requests (simulation). *(Rapid toggles above; Edit Mode co-funding: two $400 wallets on a $500 project → exactly 500 paid, 300 left.)*
 
 **Exit gate:** Fully funded projects build once, partial funding persists, balances remain correct.
 

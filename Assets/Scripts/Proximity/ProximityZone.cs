@@ -127,8 +127,13 @@ public class ProximityZone : MonoBehaviour
         iterationBuffer.Clear();
     }
 
+    // Unity delivers trigger messages to disabled MonoBehaviours too; a
+    // disabled zone must not track anyone (OnDisable already cleared it).
     private void OnTriggerEnter(Collider other)
     {
+        if (!isActiveAndEnabled)
+            return;
+
         HandleEntry(occupancy.AddCollider(other, Time.fixedTime));
     }
 
@@ -136,11 +141,17 @@ public class ProximityZone : MonoBehaviour
     {
         // Only refreshes the collider's "last seen" time (and catches a
         // missed enter); gameplay runs from Update.
+        if (!isActiveAndEnabled)
+            return;
+
         HandleEntry(occupancy.MarkSeen(other, Time.fixedTime));
     }
 
     private void OnTriggerExit(Collider other)
     {
+        if (!isActiveAndEnabled)
+            return;
+
         HandleExit(occupancy.RemoveCollider(other));
     }
 
