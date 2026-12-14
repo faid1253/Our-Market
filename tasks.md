@@ -58,9 +58,9 @@
 - [ ] Ensure movement controls work with existing input configuration.
 - [ ] Preserve fixed-orientation smooth-follow camera and independently turning player.
 - [ ] Add configurable screen framing to position player roughly 60% up from bottom.
-- [ ] Implement/extend physical carrying logic with capacity 3 and visual count matching real data.
-- [ ] Verify pickup stops at capacity; stacked items are non-physical visual children of carry anchor.
-- [ ] Implement authoritative garden→player→shelf transfer operations, no item duplication.
+- [x] Implement/extend physical carrying logic with capacity 3 and visual count matching real data. *(2026-12-14: `PlayerCarryStack.Carried` is an `ItemContainer`; tomato GameObjects are views rebuilt by `ItemViewList` on every change. Visual positions unchanged: carried tomato i at CarryPoint local (0, Σ stackHeight = i×0.35, 0), measured error 0.00000.)*
+- [x] Verify pickup stops at capacity; stacked items are non-physical visual children of carry anchor. *(Play Mode: harvest stops at 3/3; views are CarryPoint children with colliders disabled.)*
+- [x] Implement authoritative garden→player→shelf transfer operations, no item duplication. *(Garden → `ItemTransfer.TryProduce`; player → shelf → `ItemTransfer.TryMove` (atomic). Shelf stock is `TomatoShelf.Stock`; display rebuilt from it with the unchanged layout formula and serialized values (rowHeight 0.12). Play Mode fill to 20: 21 harvested = 20 on shelf + 1 carried, data/view counts equal at every check.)*
 - [ ] Test collection/deposit loop in Unity Play Mode; document results.
 
 **Exit gate:** Three tomatoes collected visibly, deposited automatically, returned to garden and collected again; no manual E key.
@@ -190,6 +190,7 @@
 | Double trigger (Player has CharacterController + CapsuleCollider) | Each zone counts the player once; harvest every 0.4 s, stock every 0.15 s | **Pass** 2026-12-13, Play Mode via Unity MCP. Before fix: harvest 0.20 s, stock 0.08 s (2× speed). After: harvest 0.41/0.40 s, 1 player / 2 colliders tracked; stock average 0.155 s (Editor in background at ~10 fps, so individual intervals snap to ~0.1 s frames). |
 | Zone exit / orphan cleanup | Leaving a zone stops its action; disabled colliders don't leave stale occupancy | **Pass** 2026-12-13. Teleport (CC disable/enable) out of garden → 0 players/colliders/timers, no further harvest. Normal `CharacterController.Move` exit → cleared. Disabling `CapsuleCollider` inside garden → player still counted (1 collider), harvest continued at 0.40 s. |
 | Collect → deposit → collect again | 3 tomatoes, deposit all, return and collect 3 again | **Pass** 2026-12-13 (teleport-driven, no keyboard input). Shelf 3/20 with 3 visuals; carry count matched at each step. |
+| Data-backed carry/shelf, fill to 20 | Data count = view count always; positions unchanged; shelf stops at 20; nothing lost | **Pass** 2026-12-14, Play Mode via Unity MCP. 7 garden↔shelf trips: carry and shelf data = views at all 14 checks; shelf positions vs original formula max error 0.00000; shelf 20/20 with player keeping 1 (21 = 20 + 1); no further deposits while waiting at full shelf; 20 "Shelf stocked" logs; 0 warnings/errors. World row rise 0.24 m each row (local 0.12 × parent scale — unchanged, Phase 2 issue). |
 
 ## Agent handoff log
 
@@ -212,5 +213,12 @@
 - **Checks run (Unity 2021.3.21f1 Editor via Unity MCP):** compile clean (0 errors/warnings); Play Mode baseline reproduced the bug; Play Mode after fix: see Test checklist rows "Double trigger", "Zone exit / orphan cleanup", "Collect → deposit → collect again". A first version of the fix kept a stale occupant after a teleport; found in Play Mode and fixed with Stay-based pruning before this entry.
 - **Not verified:** keyboard-driven walking (tests moved the player by teleport and `CharacterController.Move`); visual appearance; behaviour at 60 fps with the Editor focused (timing logic is frame-rate independent but was only observed at ~10 fps). No automated test assembly exists yet.
 - **Next:** Phase 1 — `ItemDefinition` + central transfer operation (garden → player → shelf) so carried/shelf counts are data, not GameObject lists.
+
+### 2026-12-14 — Phase 1: item data layer + data-backed carry/shelf
+- **Implemented:** `ItemDefinition` + `Tomato.asset`; `ItemContainer`/`ItemTransfer` (commit `a2ddbc9`). `ItemViewList` view sync; `PlayerCarryStack`, `TomatoGarden`, `TomatoShelf` now hold/transfer data and rebuild visuals from it. Scene wiring: garden `producedItem` and shelf `acceptedItem` → `Tomato.asset`. Scene re-saved: stale fields dropped (`tomatoPrefab`, carry `stackSpacing`, shelf `spacing`, CameraFollow `offset`/`followSpeed`); CameraFollow and shelf spacing fields now serialized with the values already in effect (no behaviour change).
+- **Project setting (commit `eed09ac`):** Domain Reload disabled on entering Play Mode — the reload was dropping the MCP connection.
+- **Test procedure note:** an unfocused Unity 2021.3 Editor stops ticking Play Mode; set `Application.runInBackground = true` at runtime (Play session only) before timing tests. Minimizing the Editor also freezes Play Mode.
+- **Checks run:** compile clean; Play Mode fill-to-20 test (Test checklist).
+- **Not verified:** keyboard-driven movement; appearance.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->

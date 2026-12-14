@@ -1,76 +1,60 @@
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// The player's physical carried stack. The authoritative contents live in
+/// <see cref="Carried"/> (an <see cref="ItemContainer"/>); the GameObjects
+/// stacked on <c>carryPoint</c> are only views rebuilt from that data.
+/// Items move in and out exclusively through <see cref="ItemTransfer"/>.
+/// </summary>
 public class PlayerCarryStack : MonoBehaviour
 {
     [Header("Carry Settings")]
     [SerializeField] private int carryCapacity = 3;
 
     [Header("Visual Settings")]
+    [Tooltip("Anchor the stack is built upward from. Item spacing comes from each ItemDefinition's stackHeight.")]
     [SerializeField] private Transform carryPoint;
-    [SerializeField] private GameObject tomatoPrefab;
-    [SerializeField] private float stackSpacing = 0.35f;
 
-    private readonly List<GameObject> carriedTomatoes =
-        new List<GameObject>();
+    private ItemContainer carried;
+    private readonly ItemViewList views = new ItemViewList();
 
-    public int CurrentAmount => carriedTomatoes.Count;
-
-    public int CarryCapacity => carryCapacity;
-
-    public bool IsFull => CurrentAmount >= carryCapacity;
-
-    public bool IsEmpty => CurrentAmount == 0;
-
-    public bool AddTomato()
+    /// <summary>Authoritative carried items (bottom first).</summary>
+    public ItemContainer Carried
     {
-        if (IsFull || carryPoint == null || tomatoPrefab == null)
-            return false;
-
-        GameObject tomato = Instantiate(
-            tomatoPrefab,
-            carryPoint
-        );
-
-        tomato.transform.localPosition = new Vector3(
-            0,
-            CurrentAmount * stackSpacing,
-            0
-        );
-
-        tomato.transform.localRotation = Quaternion.identity;
-
-        // Carried tomatoes are visual objects.
-        // They should not interfere with player movement.
-        foreach (Collider col in tomato.GetComponentsInChildren<Collider>())
+        get
         {
-            col.enabled = false;
+            if (carried == null)
+            {
+                carried = new ItemContainer("Player carry", carryCapacity);
+                carried.Changed += OnCarriedChanged;
+            }
+
+            return carried;
         }
-
-        carriedTomatoes.Add(tomato);
-
-        Debug.Log(
-            "Collected tomato! Carrying: " +
-            CurrentAmount + "/" + carryCapacity
-        );
-
-        return true;
     }
 
-    public bool RemoveTomato()
+    public int CurrentAmount => Carried.Count;
+
+    public int CarryCapacity => Carried.Capacity;
+
+    public bool IsFull => Carried.IsFull;
+
+    public bool IsEmpty => Carried.IsEmpty;
+
+    private void Awake()
     {
-        if (IsEmpty)
-            return false;
+        _ = Carried;
 
-        int lastIndex = carriedTomatoes.Count - 1;
+        if (carryPoint == null)
+            Debug.LogWarning("PlayerCarryStack has no carryPoint; carried items will be invisible.", this);
+    }
 
-        GameObject tomato = carriedTomatoes[lastIndex];
+    private void OnDestroy()
+    {
+        if (carried != null)
+            carried.Changed -= OnCarriedChanged;
 
-        carriedTomatoes.RemoveAt(lastIndex);
-
-        Destroy(tomato);
-
-        return true;
+        views.Clear();
     }
 
     public void UpgradeCapacity(int increase)
@@ -78,10 +62,27 @@ public class PlayerCarryStack : MonoBehaviour
         if (increase <= 0)
             return;
 
-        carryCapacity += increase;
+        if (Carried.SetCapacity(Carried.Capacity + increase))
+        {
+            carryCapacity = Carried.Capacity;
+            Debug.Log("New carrying capacity: " + carryCapacity);
+        }
+    }
 
-        Debug.Log(
-            "New carrying capacity: " + carryCapacity
-        );
+    private void OnCarriedChanged(ItemContainer container)
+    {
+        views.Sync(container.Items, carryPoint, StackPosition);
+    }
+
+    // Items stack straight up from carryPoint; each item's height comes from
+    // its definition (tomato 0.35 = previous fixed stackSpacing).
+    private Vector3 StackPosition(int index)
+    {
+        float y = 0f;
+
+        for (int i = 0; i < index; i++)
+            y += Carried.Items[i].StackHeight;
+
+        return new Vector3(0f, y, 0f);
     }
 }

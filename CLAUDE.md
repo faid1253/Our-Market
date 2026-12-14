@@ -89,6 +89,7 @@ One valid **new entry** serves one currently queued customer. The player can lea
 - Unity Edit Mode tests for data/state classes; Play Mode tests for trigger events, customer checkout, shelf visuals, and save/reload where feasible.
 - Explicit checks for: carried 3/3, partial harvest, empty shelf, stacked display rows #1–4, out-of-money funding, exiting/reentering checkout, multiple collider entries, and reloading partial construction.
 - Verify mobile safe areas and joystick on target device once builds are possible.
+- Play Mode via Unity MCP: an unfocused Editor stops ticking Play Mode. At the start of each test set `Application.runInBackground = true` at runtime (lasts only for that Play session) and confirm `Time.frameCount` advances. If frames still stall, exit Play Mode and ask the owner; never use screenshots or screen control.
 
 ## Communication format
 

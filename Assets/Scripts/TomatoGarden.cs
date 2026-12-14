@@ -8,6 +8,9 @@ public class TomatoGarden : MonoBehaviour
     [Header("Harvest Settings")]
     [SerializeField] private float harvestInterval = 0.4f;
 
+    [Tooltip("Item added to the player's stack per harvest.")]
+    [SerializeField] private ItemDefinition producedItem;
+
     // Counts each player once, however many of their colliders overlap.
     private readonly PlayerZoneOccupancy occupancy = new PlayerZoneOccupancy();
 
@@ -25,6 +28,9 @@ public class TomatoGarden : MonoBehaviour
         // Occupancy relies on OnTriggerStay every physics step; a sleeping
         // body could stop those callbacks.
         rb.sleepThreshold = 0f;
+
+        if (producedItem == null)
+            Debug.LogWarning("TomatoGarden has no producedItem assigned; it will not harvest.", this);
     }
 
     private void OnDisable()
@@ -71,7 +77,7 @@ public class TomatoGarden : MonoBehaviour
 
             if (timer >= harvestInterval)
             {
-                player.AddTomato();
+                Harvest(player);
                 timer -= harvestInterval;
 
                 // No catch-up bursts after a frame hitch.
@@ -80,6 +86,18 @@ public class TomatoGarden : MonoBehaviour
             }
 
             timers[player] = timer;
+        }
+    }
+
+    // Placeholder unlimited source until the Phase 2 crop lifecycle.
+    private void Harvest(PlayerCarryStack player)
+    {
+        if (ItemTransfer.TryProduce(player.Carried, producedItem))
+        {
+            Debug.Log(
+                "Collected " + producedItem.DisplayName.ToLowerInvariant() + "! Carrying: " +
+                player.CurrentAmount + "/" + player.CarryCapacity
+            );
         }
     }
 

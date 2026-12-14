@@ -252,8 +252,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   target: {fileID: 567918217}
-  offset: {x: 8, y: 8, z: -8}
-  followSpeed: 5
+  height: 5
+  horizontalDistance: 8
+  cameraYaw: 5
+  followSmoothness: 6
+  lookAtHeight: 1
+  orthographicSize: 3.5
+  perspectiveFieldOfView: 15
 --- !u!1 &567918211
 GameObject:
   m_ObjectHideFlags: 0
@@ -388,8 +393,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   carryCapacity: 3
   carryPoint: {fileID: 470381103}
-  tomatoPrefab: {fileID: 4031114879247243082, guid: d8bd4cd632166a94cb01596f2d499576, type: 3}
-  stackSpacing: 0.35
 --- !u!114 &567918219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -451,6 +454,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   harvestInterval: 0.4
+  producedItem: {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
 --- !u!54 &575951565
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1239,10 +1243,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   shelfCapacity: 20
   depositInterval: 0.15
-  tomatoPrefab: {fileID: 4031114879247243082, guid: d8bd4cd632166a94cb01596f2d499576, type: 3}
+  acceptedItem: {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
   displayPoint: {fileID: 775452770}
   tomatoesPerRow: 5
-  spacing: 0.38
+  horizontalSpacing: 0.25
+  depthSpacing: 0.18
   rowHeight: 0.12
 --- !u!54 &1888389282
 Rigidbody:
