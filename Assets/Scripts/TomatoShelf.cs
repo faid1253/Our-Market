@@ -49,6 +49,9 @@ public class TomatoShelf : MonoBehaviour
 
     public int StoredTomatoes => Stock.Count;
 
+    /// <summary>The item this shelf holds and sells.</summary>
+    public ItemDefinition AcceptedItem => acceptedItem;
+
     private void Awake()
     {
         zone = GetComponent<ProximityZone>();

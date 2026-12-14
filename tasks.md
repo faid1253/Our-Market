@@ -78,24 +78,24 @@
 - [ ] Validate identical world-space rise between each row (test 5, 10, 15 and 20 tomatoes).
 - [ ] Resolve inherited nonuniform scaling by using a unit-scaled display anchor or equivalent transform-safe logic.
 - [ ] Model or assemble slanted tray geometry aligned with tomato positions and facing camera.
-- [ ] Support logical+visual stock removal for future customer purchases.
+- [x] Support logical+visual stock removal for future customer purchases. *(Customers take stock with `ItemTransfer.TryMove(shelf.Stock, customer.Held)`; shelf views follow `Stock.Changed`. Play Mode: shelf 4→3→2→1→0 with views equal at every step.)*
 - [ ] Test partial shelf stock, full shelf, player empty, and scene reload if saving is available.
 
 **Exit gate:** Crops mature, player harvests them, shelf fills visibly in a uniform slope, quantities stay consistent.
 
 ### Phase 3 — Customers, store opening and checkout
 
-- [ ] Model market-opening requirements (starter structure, tomato garden, shelf, counter, ≥1 stocked item).
-- [ ] Implement entry/exit points and navigation paths suitable for customers.
-- [ ] Implement customer state machine and spawn pacing.
-- [ ] Ensure customer claims **actual available shelf stock**, with matching visual removal.
-- [ ] Implement checkout queue with valid pending customers.
-- [ ] Implement exact **one-customer-per-new-entry** checkout behavior.
-- [ ] Allow current transaction to finish after player leaves.
-- [ ] Require exit/reentry for the next customer; no delayed checkout from an empty-zone entry.
-- [ ] Guard transaction against double payment and duplicate stock claims.
-- [ ] Add basic register/coin/customer-exit feedback.
-- [ ] Play-test opening → shopping → checkout → exit repeatedly.
+- [x] Model market-opening requirements (starter structure, tomato garden, shelf, counter, ≥1 stocked item). *(2026-12-14: `CustomerSpawner` gates shopBuilt/gardenBuilt/shelfBuilt/checkoutBuilt (Inspector flags, true for now; construction will drive them in Phase 4/5) + `minStockToOpen` 1; opening latches. Play Mode: 3 s with empty shelf → open=False, 0 customers; opened 0.33 s after stock appeared.)*
+- [x] Implement entry/exit points and navigation paths suitable for customers. *(Waypoint routes over open floor (no NavMesh baked; no package added): `Customers/SpawnPoint` (3,·,−8) → `ShelfSpot` (0.2,·,−3.35) ±0.6 m → `Checkout/QueueEntry` (−3,·,−3.3) → queue slots from `QueueFirstSlot` (−3,·,0.95) every 1.05 m toward −Z → `Exit1` (−6.2,·,0.95) → `Exit2` (−6.2,·,−8). Customers have no colliders (placeholder): the player can walk through them, and a customer who leaves without buying cuts diagonally across the queue line. [!] Revisit with NavMesh/avoidance when the shop layout is final.)*
+- [x] Implement customer state machine and spawn pacing. *(`CustomerController`: WalkToShelf → TakeStock → WalkToQueue → WaitInQueue → Checkout → Exit → Done (despawn). Spawner: first after 1 s, then every 4 s, max 4, wants 1–2 (capped by unclaimed stock), only spawns while unclaimed shelf stock > 0. Empty shelf: waited 6.0 s (patience) then left without queueing. `Assets/Prefabs/Customer.prefab` (blue capsule, `Mat_Customer`).)*
+- [x] Ensure customer claims **actual available shelf stock**, with matching visual removal. *(See stock removal above; held items shown above the customer's head via `ItemViewList`.)*
+- [x] Implement checkout queue with valid pending customers. *(`CheckoutQueue` on `Checkout`; a customer is ready only when in WaitInQueue at slot 0. Line advances after each sale.)*
+- [x] Implement exact **one-customer-per-new-entry** checkout behavior. *(`CheckoutStation` on `Checkout/CheckoutZone` (−3,1,3.15, behind the counter; ProximityZone EnterOnce). Play Mode: re-entry with customer 2 ready → served customer 2 only; customer 3 ready at 62.86 while the player stayed → not served 5.4 s later.)*
+- [x] Allow current transaction to finish after player leaves. *(Play Mode: player left the moment the entry registered (station busy); sale completed 0.6 s after entry: $5, tx 1.)*
+- [x] Require exit/reentry for the next customer; no delayed checkout from an empty-zone entry. *(Play Mode: player entered with empty queue and stayed while customers 1–4 queued; customer 1 READY for 24 s → 0 sales. Exit/re-entry cycles then served customers 3 and 4 one per entry.)*
+- [x] Guard transaction against double payment and duplicate stock claims. *(Station clears its claim before paying (completion runs once); only ready slot-0 customers can be claimed; entry during a running sale serves nobody; `Wallet` refuses non-positive, overspend and overflow (6 checks pass). Totals: 4 stocked → 4 sold → $20 = 4 × $5, 4 transactions, shelf 0. [!] Entry-during-a-running-sale not exercised directly in Play Mode.)*
+- [x] Add basic register/coin/customer-exit feedback. *(Placeholder: floating gold "+$5" above the register (`FloatingText`, self-destroys), money HUD top-left (`HUD/MoneyText`, `MoneyHud` reads `Wallet`, punch on gain), customers walk out and despawn. No sound yet (Phase 6).)*
+- [x] Play-test opening → shopping → checkout → exit repeatedly. *(One Play Mode run via Unity MCP, 5 customers: 4 served across 4 entries, 1 empty-shelf leave; all despawned; console clean. Shelf stock for the test was added directly (`ItemTransfer.TryProduce`) instead of by a stocking trip; stocking itself was verified in Phase 1/2. Player moved by teleport.)*
 
 **Exit gate:** A newly stocked market attracts customers, a sale consumes stock and creates revenue exactly once.
 
