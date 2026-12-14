@@ -8,29 +8,45 @@
 
 **Goal:** Build a playable, saved single-player produce-market loop: build shop → grow tomatoes → carry physical stack → stock a visibly slanted shelf → spawn a customer → checkout by proximity → earn money → fund upgrades.
 
-## Audit / findings (fill after project inspection)
+## Audit / findings (Phase 0, 2026-12-13 — from repository files + last Unity `Editor.log`; Unity Editor not driven by agent)
 
-- Unity version: **Unknown — inspect**.
-- Platform configuration: **Unknown — inspect**.
-- Active input system: **Unknown — inspect**.
-- Render pipeline: **Previously Built-In; verify**.
-- Main scene path: **Unknown — inspect**.
-- Existing working scripts/components: **Reported historically; verify**.
-- Compilation status: **Not tested**.
-- Prefab wiring status: **Not tested**.
-- Current camera Inspector settings: **Unknown — inspect**.
-- Known blockers: **No Unity project attached to this task list**.
+- **Unity version:** `2021.3.21f1` (`ProjectSettings/ProjectVersion.txt`); installed at `C:/Program Files/Unity/Hub/Editor/2021.3.21f1-x86_64`.
+- **Platform configuration:** product `Our Market`, company `DefaultCompany`, bundle version `1.0`, default orientation `4` (auto-rotate). Active build target not determined (stored in binary `Library/EditorUserBuildSettings.asset`). Build Settings scene list: only `Assets/Scenes/SampleScene.unity`. No iOS/Android setup verified.
+- **Active input system:** legacy Input Manager (`activeInputHandler: 0`). Input System package **not** installed. `PlayerMovement` uses `Input.GetAxisRaw` — consistent.
+- **Render pipeline:** Built-In confirmed (`GraphicsSettings m_CustomRenderPipeline: {fileID: 0}`; no quality-level pipeline overrides).
+- **Packages (`Packages/manifest.json`):** test-framework 1.1.31, textmeshpro 3.0.6, ugui, timeline, AI module (NavMesh available), plus unneeded-for-now `com.unity.feature.2d`, `visualscripting`, `collab-proxy`. No third-party packages. No compatibility problems found; leave as is.
+- **Main scene path:** `Assets/Scenes/SampleScene.unity` (only scene; spec's `MainMarket` name does not exist). Last saved 2026-10-25. No baked NavMesh, no lighting data asset.
+- **Scene hierarchy (root objects):** `Main Camera` (orthographic, scene size 5, `CameraFollow`), `Player` (pos 0,1,0; `CharacterController` h2 r0.5 **and** `CapsuleCollider` h2 r0.5, `PlayerMovement`, `PlayerCarryStack`; child `CarryPoint` local 0,0.65,0), `MarketFloor` (Plane, scale 4 → 40×40, Mat_Grass), `Wooden_Shop_Floor` (cube 10×0.1×8, Mat_Wood), `Gardenbed` (cube at 10,0.3,1, scale 3,0.4,3, Mat_Dirt; child `TomatoHarvestZone` with `TomatoGarden` + kinematic RB + trigger box 1.5×2×1.5), `TomatoShelf` (cube at 0.2,1.65,−2, scale **2,2,0.7**, Mat_Wood; children `ShelfDisplayPoint` and `ShelfStockZone` with `TomatoShelf` + kinematic RB + trigger box 2×2×3), `CounterBase` + `CounterTop` (geometry only, no script), `Directional Light`. No Canvas/EventSystem/UI.
+- **Prefabs:** `Assets/Prefabs/Tomato.prefab` — Unity sphere, scale 0.35, Mat_Tomato, non-trigger SphereCollider (disabled at runtime by carry/shelf code), root local pos y=1 (overwritten on spawn). Empty folders: `Audio`, `ScriptableObjects`, `Sprites`, `UI`. No tests folder/assemblies.
+- **Scripts present (5):** `CameraFollow`, `PlayerMovement`, `PlayerCarryStack`, `TomatoGarden`, `TomatoShelf` (all in `Assets/Scripts`, global namespace). **Not present:** `Interactable.cs`, `ProximityInteraction.cs`, `GardenBedInteraction.cs` — no obsolete duplicate interaction components to retire. No missing-script references: all 5 scene `m_Script` GUIDs match existing `.cs.meta` files.
+- **Compilation status: was failing, now compiles.** `Editor.log` (session ending 2026-12-13 22:29) reports `Assets\Scripts\CameraFollow.cs(1,2): error CS1024: Preprocessor directive expected`. Cause: stray text `#hi ` on line 1 of `CameraFollow.cs` (committed in `47af706`). Last successful `Assembly-CSharp.dll` is from 2026-11-11, older than current `CameraFollow.cs`. **Fixed 2026-12-13:** line 1 removed; batch-mode compile (`Unity.exe -batchmode -nographics -quit`) exited 0 with no `error CS`/`warning CS` lines and a fresh `Assembly-CSharp.dll` (23:35).
+- **Prefab/scene wiring status:** References resolve in YAML (camera target → Player; carry `carryPoint` → CarryPoint, `tomatoPrefab` → Tomato; shelf `displayPoint` → ShelfDisplayPoint, `tomatoPrefab` → Tomato). **Stale serialized fields:** scene `CameraFollow` still stores old fields `offset (8,8,−8)` / `followSpeed 5` and none of the current fields, so current C# defaults apply at runtime; `TomatoShelf` stores stale `spacing: 0.38` and `rowHeight: 0.12` (overrides the 0.22 default), with `horizontalSpacing`/`depthSpacing` not serialized (defaults 0.25/0.18 apply). Scene must be reopened and re-saved after compile fix, and values set explicitly.
+- **Current camera settings (effective at runtime):** orthographic; code forces size 3.5 (scene value 5 ignored); height 5, horizontalDistance 8, yaw 5°, lookAtHeight 1, followSmoothness 6 (exponential lerp). Rotation is computed from a constant offset → effectively fixed, does **not** follow player rotation (meets contract). Camera looks straight at player + 1 m, so player is screen-centered — **does not meet the ~60%-up framing requirement** yet. No framing offset field.
+- **Existing behavior (code reading, not play-tested):**
+  - Movement: world-axis WASD/arrows, normalized, `SimpleMove` (gravity), slerp rotation to move direction. Speed 4, turn 12.
+  - Carry: list of instantiated Tomato GameObjects under CarryPoint; capacity 3; visual list *is* the inventory (no separate data model). Spacing 0.35 = tomato diameter. CarryPoint is at world y≈1.65 inside a 2 m capsule, so the lowest tomato is likely hidden inside the player mesh (unverified visually).
+  - Garden: **unlimited** tomato source — adds one tomato every 0.4 s while in trigger and not full. No crop lifecycle/growth.
+  - Shelf: deposits every 0.15 s, capacity 20, 5 per row, slanted index→(x,y,z) layout already implemented; no removal API for customers; shelf count is separate `int` plus visual list.
+  - Checkout, customers, economy/money, construction, UI, save/load: **none exist**.
+- **Discrepancies / bugs found:**
+  1. Compile error in `CameraFollow.cs` (above) — blocks everything.
+  2. **Duplicate trigger occupancy:** Player has both `CharacterController` and `CapsuleCollider`. Both fire trigger callbacks; `TomatoGarden`/`TomatoShelf` key timers by `PlayerCarryStack` and add `fixedDeltaTime` per `OnTriggerStay` call, so timers advance ~2× (harvest ≈0.2 s, stock ≈0.075 s), and exiting with one collider while the other is inside resets the timer. Phase 1 must count colliders per player (or remove the redundant CapsuleCollider).
+  3. **`ShelfDisplayPoint` nonuniform scale:** local scale (0.5,1,1) under shelf (2,2,0.7) → world scale **(1, 2, 0.7)**. Effective world offsets: X 0.25, rise 0.24, depth 0.126; tomatoes become stretched ellipsoids (world ≈0.35×0.70×0.245). Display point sits at shelf mid-height (world y 1.65), z≈−2.54, ~0.19 m in front of the shelf's front face; rows step +Z (back) so rows 2+ intersect the solid shelf cube. No slanted tray geometry exists. Fix in Phase 2 with a unit-scaled anchor.
+  4. Garden harvest is unlimited (spec forbids once production exists) — Phase 2.
+  5. Spec's `MainMarket` scene name ≠ actual `SampleScene`; keep `SampleScene` unless owner wants a rename (GUID-safe rename via Editor).
+- **Known blockers:** Agent cannot drive the Unity Editor GUI here, so no Play Mode/scene-load test was run this session. Batch-mode compile not attempted (Editor log already shows the failing compile). Baseline gameplay is unverified until the compile error is fixed and the owner (or a batch/Play Mode run) confirms.
+- **Git baseline:** branch `Agent/Our_Market`, working tree clean at `98534b8` before audit; that commit is the safe checkpoint. Only `tasks.md` was changed in Phase 0. `Library/`, `Logs/`, `*.csproj`, `*.sln` are ignored.
 
 ### Phase 0 — Safe audit / baseline
 
-- [ ] Open repository and inventory `Assets/Scenes`, `Scripts`, `Prefabs`, `Materials`, `UI`, `ProjectSettings`, `Packages`.
-- [ ] Identify Unity Editor version and current packages; note compatibility issues.
-- [ ] Inspect Git state and preserve a baseline; do not discard uncommitted changes.
-- [ ] Verify primary market scene loads and scripts compile.
-- [ ] Identify active player controller, camera controller, garden logic, carry stack, shelf and trigger zones.
-- [ ] Identify obsolete duplicate interaction components and migration plan.
-- [ ] Inspect `ShelfDisplayPoint` scale/rotation hierarchy and tomato arrangement.
-- [ ] Record baseline gameplay tests and discrepancies; update audit section above.
+- [x] Open repository and inventory `Assets/Scenes`, `Scripts`, `Prefabs`, `Materials`, `UI`, `ProjectSettings`, `Packages`. *(File inspection; see Audit.)*
+- [x] Identify Unity Editor version and current packages; note compatibility issues. *(2021.3.21f1, Built-In, legacy input; no conflicts.)*
+- [x] Inspect Git state and preserve a baseline; do not discard uncommitted changes. *(Clean tree at `98534b8`.)*
+- [ ] Verify primary market scene loads and scripts compile. — Scripts **compile** (batch mode, 0 errors/warnings, after removing `#hi` from `CameraFollow.cs`). Scene opening + re-save in the Editor still pending owner check.
+- [x] Identify active player controller, camera controller, garden logic, carry stack, shelf and trigger zones. *(See Audit hierarchy.)*
+- [x] Identify obsolete duplicate interaction components and migration plan. *(None present; only redundancy is the extra Player `CapsuleCollider` — handle in Phase 1.)*
+- [x] Inspect `ShelfDisplayPoint` scale/rotation hierarchy and tomato arrangement. *(World scale (1,2,0.7); see discrepancy 3.)*
+- [ ] Record baseline gameplay tests and discrepancies; update audit section above. — Discrepancies recorded; [!] gameplay tests **not run** (compile error + no Editor access).
 
 **Exit gate:** Project baseline documented, no unexpected destructive changes, next task can be implemented safely.
 
@@ -178,5 +194,13 @@
 - Created `spec.md`, `CLAUDE.md`, and `tasks.md` from the agreed design conversation.
 - No Unity source repository was attached or inspected; all implementation boxes intentionally unchecked.
 - **Next:** Phase 0 audit of actual Unity project.
+
+### 2026-12-13 — Phase 0 audit
+- **Files changed:** `tasks.md` only (Audit section, Phase 0 checkboxes, this entry). No game files touched.
+- **Checks run:** read all 5 scripts, `SampleScene.unity` YAML, `Tomato.prefab`, materials/meta GUIDs, `ProjectSettings` (version, input, graphics, build scenes, tags/layers), `Packages/manifest.json`, `Library/ScriptAssemblies` timestamps, `%LOCALAPPDATA%/Unity/Editor/Editor.log`, git status/log.
+- **Not run:** Unity Editor, Play Mode, batch compile, any gameplay test.
+- **Blockers:** compile error CS1024 in `Assets/Scripts/CameraFollow.cs` line 1.
+- **Follow-up (same day):** removed line 1 `#hi` from `Assets/Scripts/CameraFollow.cs`; batch-mode compile succeeded (exit 0, no CS errors/warnings).
+- **Next:** reopen `SampleScene` in Unity, confirm a clean compile and re-save the scene so stale serialized fields refresh; then a manual baseline play test (move, harvest 3, stock shelf). After that, Phase 1 starting with the duplicate-collider trigger occupancy fix.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->

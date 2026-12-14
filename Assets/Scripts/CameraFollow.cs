@@ -1,4 +1,3 @@
-#hi 
 using UnityEngine;
 
 [RequireComponent(typeof(Camera))]
