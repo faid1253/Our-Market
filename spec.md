@@ -224,7 +224,7 @@ Keep persistent state independent of scene views and use explicit, testable inte
 
 **Garden/carry:** Crops go through visible lifecycle; ready tomatoes harvested once; quantity bounded; visible carried items equal inventory count; max capacity 3 initially; return and harvest again.
 
-**Shelf:** Proximity deposit every configured tick; shelf stock never exceeds 20; player balance declines once per deposit; shelf visual tomatoes match stock; uniform rise per row regardless of previous row; customer removal updates display.
+**Shelf:** Proximity deposit every configured tick; shelf stock never exceeds 20;player carried count declines once per deposit; shelf visual tomatoes match stock; uniform rise per row regardless of previous row; customer removal updates display.
 
 **Customers:** Spawn only after opening requirements; buy available tomato stock, queue and exit; cannot sell nonexistent stock.
 
