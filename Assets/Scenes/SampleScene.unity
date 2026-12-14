@@ -231,8 +231,8 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 519420028}
-  m_LocalRotation: {x: 0.4226183, y: 0, z: 0, w: 0.9063078}
-  m_LocalPosition: {x: 0, y: 18.092234, z: -11.936498}
+  m_LocalRotation: {x: 0.4190027, y: -0.11829691, z: 0.055162758, w: 0.8985542}
+  m_LocalPosition: {x: 3.0893931, y: 18.092234, z: -11.529772}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -254,7 +254,7 @@ MonoBehaviour:
   target: {fileID: 567918217}
   focusHeight: 1
   pitch: 50
-  yaw: 0
+  yaw: -15
   distance: 20
   orthographicSize: 6
   perspectiveFieldOfView: 35

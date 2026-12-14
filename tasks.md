@@ -233,6 +233,11 @@
 - **Verified (Play Mode, MCP):** 3 carried tomatoes, bottoms at 2.605 / 2.955 / 3.305 vs capsule top 2.580 (all clear); camera rotation (50, 0, 0); render shows all 3; stocking regression OK (3 → shelf, data = views). Console clean.
 - **Phase 1 complete.** Next: Phase 2 — crop state machine (Empty → Planted → Growing → Ready → Harvested) replacing the unlimited garden source.
 
+### 2026-12-14 — Camera yaw −15° (owner request: "slightly off right" so the game reads as 3D)
+- **Changed:** `CameraFollow.yaw` 0 → −15 (camera sits to the right, looking slightly left; world stays axis-aligned). Scene only. Compared yaw −20 / −12 / −15 orthographic and −15 perspective via MCP renders (Temp/Captures); previews reverted before saving.
+- **Verified (Play Mode, MCP):** camera rotation (50, 345, 0) unchanged through player turn; player focus at viewport (0.5000, 0.4000); render at the garden shows side faces of the bed and all 3 carried tomatoes. Console clean.
+- **Open choice for owner:** perspective projection (FOV 35, distance 20 gives similar framing) adds depth; spec still says orthographic initially, so not applied.
+
 ### 2026-12-14 — Phase 1 status at stop
 - **Done & verified:** duplicate-trigger fix, ItemDefinition/containers/transfer, data-backed carry + shelf, ProximityZone modes, camera fixed-orientation check, Play Mode loop tests.
 - **Open:** keyboard movement (manual owner check); 60% screen framing — stopped before changing the camera (owner approval required; spec wording conflict, see report).
