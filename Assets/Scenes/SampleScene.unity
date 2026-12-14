@@ -419,8 +419,8 @@ GameObject:
   - component: {fileID: 575951563}
   - component: {fileID: 575951566}
   - component: {fileID: 575951565}
-  - component: {fileID: 575951564}
   - component: {fileID: 575951567}
+  - component: {fileID: 575951568}
   m_Layer: 0
   m_Name: TomatoHarvestZone
   m_TagString: Untagged
@@ -443,19 +443,6 @@ Transform:
   m_Father: {fileID: 1159247271}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &575951564
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 575951562}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e3ff9ced7f0ac943b6b17494f26c040, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  producedItem: {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
 --- !u!54 &575951565
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -497,10 +484,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 96989b1c445e76d42be46f922f24f08c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mode: 2
-  activationDelay: 0.4
+  mode: 1
+  activationDelay: 0
   tickInterval: 0.4
   maxTicksPerFrame: 1
+--- !u!114 &575951568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 575951562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c142b53e91a84114080b769832d49926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  crop: {fileID: 11400000, guid: a83f9aa8ddbdc3e4baf397893b22eb56, type: 2}
+  view: {fileID: 1914558400}
 --- !u!1 &775452769
 GameObject:
   m_ObjectHideFlags: 0
@@ -1311,3 +1312,55 @@ MonoBehaviour:
   activationDelay: 0.15
   tickInterval: 0.15
   maxTicksPerFrame: 1
+--- !u!1 &1914558399
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1914558401}
+  - component: {fileID: 1914558400}
+  m_Layer: 0
+  m_Name: GardenPlantView
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1914558400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1914558399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6797cbc1457bb544b54317c33de1796, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  plantMaterial: {fileID: 2100000, guid: f3f5a25df94e4a445a6adb7b8cd978a4, type: 2}
+  unripeFruitMaterial: {fileID: 2100000, guid: 8253c4bc558421748ac2ff09717c4717, type: 2}
+  fullPlantHeight: 1.1
+  foliageDiameter: 0.5
+  fruitRingRadius: 0.38
+  unripeFruitScale: 0.2
+  pulseAmount: 0.06
+  pulseSpeed: 5
+--- !u!4 &1914558401
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1914558399}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10, y: 0.5, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_RootOrder: 9
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

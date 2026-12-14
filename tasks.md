@@ -68,12 +68,12 @@
 
 ### Phase 2 — Real tomato lifecycle and shelf geometry
 
-- [ ] Implement crop state machine and safe state transitions.
-- [ ] Configure initial plant dwell 0.4s, growth 15s, harvest dwell 0.25s.
-- [ ] Create distinguishable growth stages and ready/harvest feedback.
-- [ ] Replace unlimited test harvest source with bounded, renewable produce output.
-- [ ] Respect carry capacity and retain uncollected ripe crop quantities.
-- [ ] Implement 20-capacity tomato shelf with 0.15s deposit interval.
+- [x] Implement crop state machine and safe state transitions. *(2026-12-14: `Assets/Scripts/Crops/CropPlot.cs` (plain C#): Empty → Planted → Growing → Ready → Regenerating (regrows) or Empty (replant), only via TryPlant / Advance / TryHarvestOne. Data in `CropDefinition` ScriptableObject (`Assets/ScriptableObjects/Crops/TomatoCrop.asset`); a new crop is a new asset, no code. Edit Mode logic checks (17 incl. 50 random cycles, 300 produced = 295 collected + 5 still ripe) all pass.)*
+- [x] Configure initial plant dwell 0.4s, growth 15s, harvest dwell 0.25s. *(TomatoCrop.asset; harvest interval 0.2 s, yield 6, regrow 15 s — configurable. Play Mode: entered 6.886, planted 7.301 (+0.415 = 0.4 dwell + frame); Ready at 22.303 (15.0 s after planting); first harvest the same frame (dwell already met while standing).)*
+- [x] Create distinguishable growth stages and ready/harvest feedback. *(`CropPlotView` on unit-scaled `GardenPlantView` (10, 0.5, 1): seedling → growing plant → green unripe fruit from 70% → red ripe tomatoes (one per ready item) with a gentle pulse. Placeholder primitives + new materials `Mat_Plant`, `Mat_TomatoUnripe`. Renders checked via MCP. Plant is small relative to the 3×3 bed — art pass later.)*
+- [x] Replace unlimited test harvest source with bounded, renewable produce output. *(`GardenBed` replaces `TomatoGarden` on `TomatoHarvestZone` (ProximityZone now Dwell, delay 0; GardenBed reads presence time). `TomatoGarden.cs` deleted after confirming no scene/prefab references its GUID. Items are created only on maturity (6 per cycle). Play Mode: 6 harvested over two visits, then Regenerating; Ready again with 6 at +15.0 s.)*
+- [x] Respect carry capacity and retain uncollected ripe crop quantities. *(Play Mode: carry 3/3 stopped harvest with 3 left on the plant (3 ripe views shown); deposited 3 on shelf, returned and collected the remaining 3.)*
+- [x] Implement 20-capacity tomato shelf with 0.15s deposit interval. *(Done in Phase 1: fill-to-20 test and 0.15 s stocking interval verified; re-observed 51.330/51.481/51.632 in this run.)*
 - [ ] Place shelf visuals in columns/rows using independent X/depth/rise offsets.
 - [ ] Validate identical world-space rise between each row (test 5, 10, 15 and 20 tomatoes).
 - [ ] Resolve inherited nonuniform scaling by using a unit-scaled display anchor or equivalent transform-safe logic.

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b68020a8d720d047a8f715714b108d4, type: 3}
+  m_Name: TomatoCrop
+  m_EditorClassIdentifier: 
+  cropId: tomato_plant
+  producedItem: {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
+  plantDwell: 0.4
+  growthTime: 15
+  regrowTime: 15
+  harvestDwell: 0.25
+  harvestInterval: 0.2
+  yieldPerCycle: 6
+  regrows: 1
+  seedlingFraction: 0.25
+  ripeningFraction: 0.7

@@ -86,6 +86,19 @@ public class ProximityZone : MonoBehaviour
 
     public bool Contains(PlayerCarryStack player) => occupancy.Contains(player);
 
+    /// <summary>Seconds since this player's current entry (false if not inside).</summary>
+    public bool TryGetPresenceTime(PlayerCarryStack player, out float seconds)
+    {
+        if (player != null && states.TryGetValue(player, out PlayerState state))
+        {
+            seconds = Time.time - state.EnterTime;
+            return true;
+        }
+
+        seconds = 0f;
+        return false;
+    }
+
     private void Awake()
     {
         GetComponent<Collider>().isTrigger = true;
