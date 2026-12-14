@@ -52,7 +52,7 @@
 
 ### Phase 1 — Core proximity and physical item carrying
 
-- [ ] Define `ItemDefinition` data shape with ID, visual prefab, value and stacking details (starting tomato).
+- [x] Define `ItemDefinition` data shape with ID, visual prefab, value and stacking details (starting tomato). *(2026-12-14: `Assets/Scripts/Items/ItemDefinition.cs` (itemId, displayName, category, visualPrefab, stackHeight, saleValue) + `Assets/ScriptableObjects/Items/Tomato.asset` (id `tomato`, Tomato.prefab, stackHeight 0.35 = existing carry spacing, saleValue 5 — placeholder price, configurable). Also `ItemContainer` (capacity, optional item filter, LIFO, Changed event) and `ItemTransfer` (atomic TryMove / TryProduce / TryConsume). Verified in Editor via MCP: 12 logic checks + 10,000 random moves with conserved totals, all pass.)*
 - [ ] Build/reconcile reusable trigger modes: enter-once, dwell, continuous.
 - [x] Handle duplicate collider entries and player-specific dwell occupancy safely. *(2026-12-13: new `PlayerZoneOccupancy` counts colliders per player; `TomatoGarden`/`TomatoShelf` run timers once per player per frame in `Update`. Orphaned colliders (disabled/destroyed/teleported, no exit event) are pruned when they stop reporting `OnTriggerStay`. Verified in Play Mode via Unity MCP — see Test checklist "Double trigger". Player `CapsuleCollider` deliberately kept; zones no longer care how many colliders the player has.)*
 - [ ] Ensure movement controls work with existing input configuration.
