@@ -42,6 +42,7 @@ Produce a **playable, integrated, tested first tomato-market vertical slice**, n
 - Never use an expensive scene-wide interactable search every frame when event-driven triggers suffice.
 - Shelf display rows require independent X spacing, depth spacing, and row rise; a display transform with **world scale (1,1,1)** avoids distorted placement. Inspect existing scale chains.
 - **Play Mode safety:** before editing or saving any scene/prefab, confirm the Editor is not in Play Mode (`EditorApplication.isPlayingOrWillChangePlaymode` is false); changes made in Play Mode are reverted on exit. Exit Play Mode after every test, including when a test fails or the MCP connection drops mid-test.
+- **Domain Reload is disabled** (Project Settings → Editor → Enter Play Mode Options: *Disable Domain Reload*; scene reload still on). Never rely on static fields, static events or singletons resetting between Play sessions. Reset them explicitly with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` if needed, and unsubscribe any static/`Application` event handlers (including test hooks) when done.
 - Inspector values can retain old serialized values when C# field defaults change. Check and explicitly configure scene/prefab instances.
 - Build in short polished feedback animations, but keep game-state changes atomic and independent of visual timing.
 - When mobile is in scope, ensure touch-safe UI, optimized draw calls, simple colliders, and scalable quality settings.
