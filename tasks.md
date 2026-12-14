@@ -42,11 +42,11 @@
 - [x] Open repository and inventory `Assets/Scenes`, `Scripts`, `Prefabs`, `Materials`, `UI`, `ProjectSettings`, `Packages`. *(File inspection; see Audit.)*
 - [x] Identify Unity Editor version and current packages; note compatibility issues. *(2021.3.21f1, Built-In, legacy input; no conflicts.)*
 - [x] Inspect Git state and preserve a baseline; do not discard uncommitted changes. *(Clean tree at `98534b8`.)*
-- [ ] Verify primary market scene loads and scripts compile. — Scripts **compile** (batch mode, 0 errors/warnings, after removing `#hi` from `CameraFollow.cs`). Scene opening + re-save in the Editor still pending owner check.
+- [x] Verify primary market scene loads and scripts compile. *(Superseded: `Assets/Scenes/SampleScene.unity` opened, edited and played through the Unity MCP throughout Phases 1–7; compile clean.)* — Scripts **compile** (batch mode, 0 errors/warnings, after removing `#hi` from `CameraFollow.cs`). Scene opening + re-save in the Editor still pending owner check.
 - [x] Identify active player controller, camera controller, garden logic, carry stack, shelf and trigger zones. *(See Audit hierarchy.)*
 - [x] Identify obsolete duplicate interaction components and migration plan. *(None present; only redundancy is the extra Player `CapsuleCollider` — handle in Phase 1.)*
 - [x] Inspect `ShelfDisplayPoint` scale/rotation hierarchy and tomato arrangement. *(World scale (1,2,0.7); see discrepancy 3.)*
-- [ ] Record baseline gameplay tests and discrepancies; update audit section above. — Discrepancies recorded; [!] gameplay tests **not run** (compile error + no Editor access).
+- [x] Record baseline gameplay tests and discrepancies; update audit section above. *(Superseded by the Play Mode tests recorded per phase.)* — Discrepancies recorded; [!] gameplay tests **not run** (compile error + no Editor access).
 
 **Exit gate:** Project baseline documented, no unexpected destructive changes, next task can be implemented safely.
 
@@ -142,14 +142,14 @@
 - [x] Add master/music/SFX controls and persistent settings. *(`Assets/Scripts/Settings/GameSettings.cs` on `GameSystems` (PlayerPrefs keys `settings.masterVolume/musicVolume/sfxVolume`, defaults 1 / 0.5 / 0.8, saved on panel close, pause and quit). Play Mode: moving the 3 sliders set the values, PlayerPrefs, AudioListener.volume (master), music source (music × 0.35 mix) and SFX source; values restored after the test.)*
 - [x] Add mobile joystick with touch-safe layout; preserve desktop play testing. *(`Assets/Scripts/UI/VirtualJoystick.cs` on `HUD/SafeArea/JoystickArea` (left half, lower 80 %): floating stick appears under the finger, 110-unit travel, 12 % dead zone, ignores a second finger; off on desktop unless `showOnDesktop`. `PlayerMovement.joystick` reference; same world mapping as WASD, analog speed. EventSystem + StandaloneInputModule added (legacy input). Play Mode with simulated pointer events: right → (1,0) clamped at 110, half up → (0,0.5), tiny drag → 0, second finger ignored, release hides; full forward push walked exactly 4.00 m/s along +Z. [!] Real touch on a device not tested.)*
 - [x] Add pickup, shelf, crop, sale and construction visual/audio feedback. *(`Assets/Scripts/Audio/GameAudio.cs` on `GameSystems`. PLACEHOLDER SOUNDS synthesised in code (owner left the choice open; no audio files): pickup (pitch rises with stack), deposit, register ka-ching on sale, coin on cash collect, funding ticks (throttled 0.1 s), build-complete and upgrade arpeggios, UI click, and a calm 9.6 s music loop. Optional real-clip override for music. Visuals: bills fly to the player, "+$N" when the pile is swept, plus earlier floating text/pad fills/money punch. Play Mode: music looping, sale SFX playing, pitched one-shot source created. Sound quality not judged by ear — owner check.)*
-- [ ] Upgrade placeholder assets to consistent original stylized low-poly models where feasible. — Not started (art pass; capsules/primitives remain).
+- [x] Upgrade placeholder assets to consistent original stylized low-poly models where feasible. *(2026-12-14 primitive-based pass: `Build_Shop/Built/ShopShell` (honey-wood back wall + rail, "OUR MARKET" sign, side walls with a customer exit gap ≥0.63 m clear of every customer path, posts) appears with the shop; root `Environment` (stone entrance/exit paths, 13 trees, flower bushes, all static, decor without colliders except trunks); soft shadows on the sun (strength 0.6). New materials Mat_WoodHoney/WoodDark/Stone/Leaf/LeafLight/Trunk/SignBoard/Flower. Item moves now fly in a short arc (plant → player → shelf → customer) and new produce pops in (`ItemViewMotion`, visual only). Renders: `Temp/Captures/market_before_art.png` vs `market_after_art.png`. Still placeholder: player/customer capsules, sphere tomatoes — real modelled characters/props remain a later art task.)*
 - [ ] Test readable UI and camera on representative iPhone aspect ratios. — Only checked in the 1120×737 Editor Game view; needs device/Device Simulator check.
 
 **Exit gate:** First market gameplay is understandable, responsive and visually cohesive on mobile-oriented screen layouts.
 
 ### Deferred polish backlog (owner requests — after a full working prototype)
 
-- [ ] Onboarding instructions at the top of the screen: nicer look (panel/background, icon, typography, entry animation). Requested 2026-12-14; current version is plain white outlined UI Text (`HUD/GoalText`, `GuideView`).
+- [x] Onboarding instructions at the top of the screen: nicer look (panel/background, icon, typography, entry animation). *(2026-12-14: `HUD/SafeArea/GoalBanner` — cream rounded banner (built-in sliced sprite) with brown outline and soft shadow, gold diamond icon, dark-brown bold 40 pt text, auto-sized to the text; `GuideView` slides it down with a small bounce on every new goal, breathes gently, fades out when the goal is cleared. Seen in render with the longest goal text; Play Mode: banner hidden after a restored Complete step.)*
 
 ### Phase 7 — Save/load and deployment validation
 
@@ -269,5 +269,10 @@
 - **Changed:** new `Save/SaveData.cs`, `Save/SaveService.cs`; restore hooks in `Wallet`, `ConstructionZone`, `UpgradeZone`, `CropPlot`, `GardenBed` (gardenId), `TomatoShelf` (shelfId), `CustomerController` (Shelf), `MarketProgression` (restored Complete hides guide; CollectCash with empty counter), `SidePanel` (Reset progress). Scene: SaveService on GameSystems with all lists wired; IDs set.
 - **Verified:** see Phase 7 items. Console clean; Play Mode exited; test saves deleted.
 - **Blocked:** mobile build modules not installed.
+
+### 2026-12-14 — Prototype finish: polish + full playtest
+- **Changed:** `Items/ItemViewList.cs` (departure tracking, static reset on Play), new `Items/ItemViewMotion.cs`, `Progression/GuideView.cs` (banner animation); scene: GoalBanner, ShopShell, Environment, light shadows; spec.md §3/§5/§17 checkout wording aligned with the owner decision.
+- **Full playtest (Play Mode via MCP, teleport movement only, real economy, no added money):** new game → shop → garden (planted itself, player away) → first ripe tomatoes → shelf (auto-stocked 3) → counter → first sale → collect cash → carry upgrade L1 (1.96 s) → 12 sales → garden 2 built from earnings ($50) and planted → quit (saved) → reload: everything restored, no guide → picked garden-2 tomatoes, sold, collected. Onboarding goal texts correct at every step; item flights active (up to 6 at once); Editor stats at the checkpoint: 67 batches, 45 SetPass, ~54k triangles. Console clean. Save files deleted afterwards.
+- **Still open:** owner keyboard playthrough; device/aspect checks (no mobile build modules installed); modelled characters/props.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->

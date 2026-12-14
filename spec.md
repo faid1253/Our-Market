@@ -1,8 +1,8 @@
 # Our Market — Product & Technical Specification
 
-> **Status:** Design specification; not a claim that features are implemented.  
+> **Status:** Design specification; not a claim that features are implemented (see tasks.md for verified status).  
 > **Project:** `OurMarket` (existing Unity project)  
-> **Last revised:** 2026-12-13  
+> **Last revised:** 2026-12-14  
 > **Release direction:** iPhone first, Android later; single-player vertical slice first, persistent two-player shared market later.
 
 ## 1. Product vision
@@ -44,8 +44,8 @@ Check Unity version, scripting API compatibility, installed packages, active inp
 5. **Build a slanted tomato shelf** and **stock it** by standing near its stocking zone; deposited tomatoes appear physically in angled rows.
 6. **Build a checkout counter.** Customer spawning remains disabled until required structures are constructed **and** a product is stocked (configurable threshold, default ≥1 tomato).
 7. **Open market:** customers spawn, navigate to a stocked shelf, take actual shelf stock, queue, and wait.
-8. **Checkout:** a player entering checkout proximity triggers exactly one current waiting customer transaction; the player may leave immediately; another waiting customer requires a **new entry**.
-9. **Collect revenue**, fund upgrades and construction zones, expand tomato-production capacity and store footprint.
+8. **Checkout:** while a player stands in the checkout zone, waiting customers are served one after another in queue order; a started transaction finishes even if the player leaves (owner decision 2026-12-14, see §9.2).
+9. **Collect revenue** from the cash pile on the counter by walking to it, fund upgrades and construction zones, expand tomato-production capacity and store footprint.
 10. **Save and reload** without item duplication, lost construction, or state regression.
 
 ## 4. Controls and camera
@@ -71,9 +71,9 @@ Design event-driven proximity handling (not scanning all interactables each fram
 
 | Mode | Activation | MVP examples |
 |---|---|---|
-| Enter-once | New player entry into zone; no auto-repeats until exit/reentry | Checkout |
+| Enter-once | New player entry into zone; no auto-repeats until exit/reentry | Available; not used since checkout became continuous (2026-12-14) |
 | Dwell | Player continuously present for small threshold | Plant and harvest |
-| Continuous | After optional delay, repeat discrete action ticks while inside | Construction funding, shelf stocking |
+| Continuous | After optional delay, repeat discrete action ticks while inside | Construction funding, shelf stocking, cash collection; checkout serves while occupied |
 | Pickup | Eligible world resource enters inventory when close, with guardrails | Harvest pickups |
 
 - Use per-player occupancy/timers; avoid duplicate detection from child colliders.
@@ -230,7 +230,7 @@ Keep persistent state independent of scene views and use explicit, testable inte
 
 **Customers:** Spawn only after opening requirements; buy available tomato stock, queue and exit; cannot sell nonexistent stock.
 
-**Checkout:** Exactly one customer per new entry, remains valid after player leaves, next waits for exit/reentry; no duplicate income.
+**Checkout:** While the player stays in the zone, every ready customer is served in queue order with no re-entry; a started sale completes after the player leaves; nothing starts while nobody is there; payment lands on the counter as cash and reaches the balance only when collected; no duplicate income (owner decision 2026-12-14).
 
 **Funding:** 0.5s activation; 0.05s ticks; max 5s total funding when affordable and uninterrupted; partial contributions persist; 1–2s construction after fully funded; no overdrafts or double payments.
 
