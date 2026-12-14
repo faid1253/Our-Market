@@ -5,8 +5,10 @@ using UnityEngine;
 /// (TEMPORARY ART — replace with modelled stages later):
 ///   Empty: bare soil (nothing shown)
 ///   Planted: small seedling
-///   Growing / Regenerating: plant grows with progress; unripe fruit after ripeningFraction
-///   Ready: full plant + one real ripe item view per ReadyStock item, gently pulsing
+///   Growing: plant grows with progress; unripe fruit after ripeningFraction
+///   Producing (Ready / Regenerating): full plant, one real ripe item view per
+///   ReadyStock item (gently pulsing) plus one green fruit per regrowing slot
+///   that swells as it regrows
 ///
 /// Ripe fruit views come from <see cref="ItemViewList"/>, so the number of
 /// fruit on the plant always equals the plot's ready quantity.
@@ -36,7 +38,8 @@ public class CropPlotView : MonoBehaviour
     private Transform foliage;
     private Transform unripeRoot;
     private Transform ripeRoot;
-    private Transform[] unripeFruit;
+    private readonly System.Collections.Generic.List<Transform> unripeFruit =
+        new System.Collections.Generic.List<Transform>();
 
     public void Bind(CropPlot cropPlot)
     {
@@ -66,15 +69,13 @@ public class CropPlotView : MonoBehaviour
         CropState state = plot.State;
 
         bool showSeedling = state == CropState.Planted;
-        bool showPlant = state == CropState.Growing || state == CropState.Regenerating || state == CropState.Ready;
-        bool showUnripe = (state == CropState.Growing || state == CropState.Regenerating) &&
-                          progress >= plot.Crop.RipeningFraction;
+        bool showPlant = state == CropState.Growing || plot.IsProducing;
 
         seedling.gameObject.SetActive(showSeedling);
         stalk.gameObject.SetActive(showPlant);
         foliage.gameObject.SetActive(showPlant);
-        unripeRoot.gameObject.SetActive(showUnripe);
-        ripeRoot.gameObject.SetActive(state == CropState.Ready);
+        ripeRoot.gameObject.SetActive(plot.ReadyQuantity > 0);
+        UpdateUnripe(state, progress);
 
         if (showSeedling)
         {
@@ -84,7 +85,7 @@ public class CropPlotView : MonoBehaviour
 
         if (showPlant)
         {
-            float size = state == CropState.Ready ? 1f : Mathf.Lerp(0.35f, 1f, progress);
+            float size = plot.IsProducing ? 1f : Mathf.Lerp(0.35f, 1f, progress);
             float height = fullPlantHeight * size;
 
             stalk.localScale = new Vector3(0.08f, height * 0.5f, 0.08f);
@@ -94,7 +95,7 @@ public class CropPlotView : MonoBehaviour
             foliage.localPosition = new Vector3(0f, height * 0.75f, 0f);
         }
 
-        if (state == CropState.Ready)
+        if (plot.ReadyQuantity > 0)
         {
             float pulse = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmount;
             ripeRoot.localScale = Vector3.one * pulse;
@@ -130,14 +131,34 @@ public class CropPlotView : MonoBehaviour
         ripeRoot = new GameObject("RipeFruit").transform;
         ripeRoot.SetParent(transform, false);
 
-        int count = Mathf.Max(1, plot.Crop.YieldPerCycle);
-        unripeFruit = new Transform[count];
+    }
 
-        for (int i = 0; i < count; i++)
+    // Green fruit: during first growth one per slot (after ripeningFraction);
+    // while producing one per regrowing slot, placed after the ripe ones and
+    // swelling with its own regrow progress.
+    private void UpdateUnripe(CropState state, float progress)
+    {
+        int show = 0;
+        if (state == CropState.Growing && progress >= plot.Crop.RipeningFraction)
+            show = plot.YieldPerCycle;
+        else if (plot.IsProducing)
+            show = plot.RegrowingCount;
+
+        while (unripeFruit.Count < show)
+            unripeFruit.Add(MakePrimitive(PrimitiveType.Sphere, "Unripe" + unripeFruit.Count, unripeRoot, unripeFruitMaterial));
+
+        int firstSlot = plot.IsProducing ? plot.ReadyQuantity : 0;
+
+        for (int i = 0; i < unripeFruit.Count; i++)
         {
-            unripeFruit[i] = MakePrimitive(PrimitiveType.Sphere, "Unripe" + i, unripeRoot, unripeFruitMaterial);
-            unripeFruit[i].localPosition = FruitPosition(i);
-            unripeFruit[i].localScale = Vector3.one * unripeFruitScale;
+            bool visible = i < show;
+            unripeFruit[i].gameObject.SetActive(visible);
+            if (!visible)
+                continue;
+
+            float grow = plot.IsProducing ? plot.RegrowFraction(i) : 1f;
+            unripeFruit[i].localPosition = FruitPosition(firstSlot + i);
+            unripeFruit[i].localScale = Vector3.one * unripeFruitScale * Mathf.Lerp(0.3f, 1f, grow);
         }
     }
 

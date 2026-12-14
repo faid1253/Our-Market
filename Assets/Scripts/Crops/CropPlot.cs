@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum CropState
@@ -6,37 +7,44 @@ public enum CropState
     Empty,
     Planted,      // seedling: early growth after planting
     Growing,
-    Ready,        // ripe produce waiting in ReadyStock
-    Regenerating  // harvested out; regrowing without replanting
+    Ready,        // at least one ripe item waiting in ReadyStock
+    Regenerating  // every ripe item picked; picked fruit regrowing
 }
 
 /// <summary>
 /// Authoritative state of one planted plot. Plain C# (no GameObjects) so it
-/// can be tested and saved directly.
+/// can be tested and saved directly. Grows on its own; the player is only
+/// needed to plant (or the garden auto-plants) and to pick.
 ///
-/// Valid transitions only:
-///   Empty → Planted (TryPlant)
-///   Planted → Growing (growth passes seedlingFraction)
-///   Planted/Growing/Regenerating → Ready (growth complete; yield created)
-///   Ready → Regenerating or Empty (last ready item harvested)
+/// Lifecycle (owner decision 2026-12-14):
+///   Empty → Planted → Growing → first maturity creates YieldPerCycle items.
+///   From then on every picked item starts its own regrow timer
+///   (RegrowTime); when it finishes, exactly one item ripens again. So if 3
+///   of 6 are picked, those 3 regrow while the other 3 stay ripe.
+///   State is Ready while anything is ripe, Regenerating while nothing is.
+///   Crops with Regrows = false return to Empty when picked clean (replant).
 ///
-/// Ripe produce is real: on maturity exactly YieldPerCycle (definition + upgrade bonus) items are created
-/// in <see cref="ReadyStock"/> (the only creation point); harvesting moves
-/// them to the player through <see cref="ItemTransfer.TryMove"/>.
+/// Invariant while producing (regrowing crop):
+///   ReadyQuantity + RegrowingCount == YieldPerCycle
+/// Items are created only when a fruit ripens (first maturity or a regrow
+/// timer) — never beyond that bound.
 /// </summary>
 public class CropPlot
 {
     public CropDefinition Crop { get; }
     public CropState State { get; private set; } = CropState.Empty;
 
-    /// <summary>Seconds grown in the current Planted/Growing/Regenerating cycle.</summary>
+    /// <summary>Seconds grown in the first growth (Planted/Growing).</summary>
     public float GrowthElapsed { get; private set; }
 
     /// <summary>Ripe items waiting to be harvested.</summary>
     public ItemContainer ReadyStock { get; }
 
-    /// <summary>Raised on every state change and every harvested item.</summary>
+    /// <summary>Raised on every state change, harvest and ripened item.</summary>
     public event Action<CropPlot> Changed;
+
+    // Elapsed regrow seconds per picked fruit, oldest first.
+    private readonly List<float> regrowTimers = new List<float>();
 
     public CropPlot(CropDefinition crop)
     {
@@ -47,32 +55,41 @@ public class CropPlot
             crop != null ? crop.ProducedItem : null);
     }
 
-    public bool IsGrowing =>
-        State == CropState.Planted || State == CropState.Growing || State == CropState.Regenerating;
+    /// <summary>True once the plant has matured at least once (fruit slots exist).</summary>
+    public bool IsProducing => State == CropState.Ready || State == CropState.Regenerating;
 
-    public float CycleDuration =>
-        State == CropState.Regenerating ? Crop.RegrowTime : Crop.GrowthTime;
+    public bool IsGrowing => State == CropState.Planted || State == CropState.Growing;
 
-    /// <summary>0..1 growth of the current cycle (1 when Ready, 0 when Empty).</summary>
+    public int ReadyQuantity => ReadyStock.Count;
+    public int RegrowingCount => regrowTimers.Count;
+
+    /// <summary>0..1 progress of the i-th regrowing fruit (0 = oldest, most grown).</summary>
+    public float RegrowFraction(int index)
+    {
+        if (index < 0 || index >= regrowTimers.Count || Crop == null)
+            return 0f;
+
+        return Mathf.Clamp01(regrowTimers[index] / Crop.RegrowTime);
+    }
+
+    /// <summary>0..1 growth of the plant itself (1 once it has matured).</summary>
     public float GrowthProgress
     {
         get
         {
-            if (State == CropState.Ready) return 1f;
+            if (IsProducing) return 1f;
             if (!IsGrowing) return 0f;
-            return Mathf.Clamp01(GrowthElapsed / CycleDuration);
+            return Mathf.Clamp01(GrowthElapsed / Crop.GrowthTime);
         }
     }
-
-    public int ReadyQuantity => ReadyStock.Count;
 
     /// <summary>Extra items per cycle from upgrades.</summary>
     public int YieldBonus { get; private set; }
 
-    /// <summary>Items created each time this plot matures.</summary>
+    /// <summary>Fruit slots on the plant (definition + upgrade bonus).</summary>
     public int YieldPerCycle => (Crop != null ? Crop.YieldPerCycle : 0) + YieldBonus;
 
-    /// <summary>Raises the yield of every future cycle (upgrades).</summary>
+    /// <summary>Adds fruit slots (upgrades). New slots start regrowing at once.</summary>
     public bool AddYieldBonus(int amount)
     {
         if (amount <= 0 || Crop == null)
@@ -80,6 +97,13 @@ public class CropPlot
 
         YieldBonus += amount;
         ReadyStock.SetCapacity(YieldPerCycle);
+
+        if (IsProducing && Crop.Regrows)
+        {
+            for (int i = 0; i < amount; i++)
+                regrowTimers.Add(0f);
+        }
+
         Changed?.Invoke(this);
         return true;
     }
@@ -90,23 +114,52 @@ public class CropPlot
             return false;
 
         GrowthElapsed = 0f;
+        regrowTimers.Clear();
         SetState(CropState.Planted);
         return true;
     }
 
-    /// <summary>Advances growth. Safe to call every frame in any state.</summary>
+    /// <summary>Advances growth and regrowth. Safe to call every frame in any state.</summary>
     public void Advance(float deltaTime)
     {
-        if (!IsGrowing || deltaTime <= 0f)
+        if (deltaTime <= 0f || Crop == null)
             return;
 
-        GrowthElapsed += deltaTime;
+        if (IsGrowing)
+        {
+            GrowthElapsed += deltaTime;
 
-        if (State == CropState.Planted && GrowthProgress >= Crop.SeedlingFraction)
-            SetState(CropState.Growing);
+            if (State == CropState.Planted && GrowthProgress >= Crop.SeedlingFraction)
+                SetState(CropState.Growing);
 
-        if (GrowthElapsed >= CycleDuration)
-            Mature();
+            if (GrowthElapsed >= Crop.GrowthTime)
+                Mature();
+
+            return;
+        }
+
+        if (!IsProducing || regrowTimers.Count == 0)
+            return;
+
+        int ripened = 0;
+        for (int i = 0; i < regrowTimers.Count; i++)
+            regrowTimers[i] += deltaTime;
+
+        // Oldest first: ripen every finished fruit, one real item each.
+        while (regrowTimers.Count > 0 && regrowTimers[0] >= Crop.RegrowTime)
+        {
+            regrowTimers.RemoveAt(0);
+            if (ItemTransfer.TryProduce(ReadyStock, Crop.ProducedItem))
+                ripened++;
+        }
+
+        if (ripened > 0)
+        {
+            if (State != CropState.Ready)
+                SetState(CropState.Ready);
+            else
+                Changed?.Invoke(this);
+        }
     }
 
     /// <summary>Moves one ripe item into <paramref name="destination"/>.</summary>
@@ -118,10 +171,18 @@ public class CropPlot
         if (!ItemTransfer.TryMove(ReadyStock, destination, Crop.ProducedItem))
             return false;
 
+        if (Crop.Regrows)
+            regrowTimers.Add(0f); // the picked fruit starts regrowing now
+
         if (ReadyStock.IsEmpty)
         {
-            GrowthElapsed = 0f;
-            SetState(Crop.Regrows ? CropState.Regenerating : CropState.Empty);
+            if (Crop.Regrows)
+                SetState(CropState.Regenerating);
+            else
+            {
+                GrowthElapsed = 0f;
+                SetState(CropState.Empty);
+            }
         }
         else
         {
@@ -134,8 +195,9 @@ public class CropPlot
     private void Mature()
     {
         GrowthElapsed = 0f;
+        regrowTimers.Clear();
 
-        // The single point where this crop creates items: a bounded yield.
+        // First ripening: fill every fruit slot.
         for (int i = 0; i < YieldPerCycle; i++)
             ItemTransfer.TryProduce(ReadyStock, Crop.ProducedItem);
 

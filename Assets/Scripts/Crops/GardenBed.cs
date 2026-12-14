@@ -2,9 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Garden station: owns one <see cref="CropPlot"/> and drives it from
-/// player proximity (no buttons):
-///   - Empty soil + standing for plantDwell → plants.
+/// Garden station: owns one <see cref="CropPlot"/>. The plot grows on its
+/// own every frame, with or without the player nearby. Proximity (no
+/// buttons) is used for:
+///   - planting: automatic as soon as the bed exists when autoPlant is on
+///     (default, owner decision 2026-12-14); otherwise empty soil + standing
+///     for plantDwell plants.
 ///   - Ready + standing for harvestDwell → collects one ripe item every
 ///     harvestInterval into the player's stack, until the stack is full or
 ///     the plant is picked clean. Uncollected ripe items stay on the plant.
@@ -16,6 +19,9 @@ using UnityEngine;
 public class GardenBed : MonoBehaviour
 {
     [SerializeField] private CropDefinition crop;
+
+    [Tooltip("Plant automatically (and replant whenever empty) instead of waiting for the player to stand on the soil.")]
+    [SerializeField] private bool autoPlant = true;
 
     [Tooltip("Optional visual for the plot. Keep it on a unit-scaled transform.")]
     [SerializeField] private CropPlotView view;
@@ -62,6 +68,9 @@ public class GardenBed : MonoBehaviour
     {
         if (plot == null)
             return;
+
+        if (autoPlant && plot.State == CropState.Empty && plot.TryPlant())
+            Debug.Log("Planted " + crop.name + ".");
 
         plot.Advance(Time.deltaTime);
 

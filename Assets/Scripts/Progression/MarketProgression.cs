@@ -10,6 +10,7 @@ public enum OnboardingStep
     StockShelf,
     BuildCounter,
     FirstSale,
+    CollectCash,
     FirstUpgrade,
     Complete
 }
@@ -19,7 +20,7 @@ public enum OnboardingStep
 /// price pad appears only when that step is reached, and the guide shows
 /// one short goal at a time:
 ///   build shop → build garden → harvest a tomato → build shelf → stock it
-///   → build counter → first sale → first upgrade.
+///   → build counter → first sale → collect the cash → first upgrade.
 /// Customers stay off until shop, garden, shelf and counter are built
 /// (the spawner also needs real shelf stock).
 ///
@@ -43,6 +44,7 @@ public class MarketProgression : MonoBehaviour
     [SerializeField] private GardenBed starterGarden;
     [SerializeField] private TomatoShelf shelf;
     [SerializeField] private CheckoutStation checkout;
+    [SerializeField] private CashPile cashPile;
     [SerializeField] private CustomerSpawner spawner;
     [SerializeField] private MarketEconomy economy;
 
@@ -103,6 +105,7 @@ public class MarketProgression : MonoBehaviour
                 return shelf != null && (shelf.Stock.Count > 0 || (checkout != null && checkout.TransactionsCompleted > 0));
             case OnboardingStep.BuildCounter: return IsBuilt(counterPad);
             case OnboardingStep.FirstSale: return checkout != null && checkout.TransactionsCompleted > 0;
+            case OnboardingStep.CollectCash: return cashPile == null || cashPile.TotalCollected > 0;
             case OnboardingStep.FirstUpgrade:
                 // Any spending after the first sale (upgrade or expansion).
                 return economy != null && SpentSinceUpgradeStep();
@@ -158,7 +161,7 @@ public class MarketProgression : MonoBehaviour
             case OnboardingStep.BuildGarden:
                 guide.Show("Build a tomato garden", PadTransform(gardenPad)); break;
             case OnboardingStep.HarvestTomato:
-                guide.Show("Stand in the garden to plant, then pick ripe tomatoes",
+                guide.Show("Your tomatoes are growing - pick them when they turn red",
                     starterGarden != null ? starterGarden.transform : null); break;
             case OnboardingStep.BuildShelf:
                 guide.Show("Build a shelf for your tomatoes", PadTransform(shelfPad)); break;
@@ -170,6 +173,9 @@ public class MarketProgression : MonoBehaviour
             case OnboardingStep.FirstSale:
                 guide.Show("Customers are coming! Stand behind the counter to serve them",
                     checkout != null ? checkout.transform : null); break;
+            case OnboardingStep.CollectCash:
+                guide.Show("Walk to the cash on the counter to collect it",
+                    cashPile != null ? cashPile.transform : null); break;
             case OnboardingStep.FirstUpgrade:
                 guide.Show("Spend your earnings on an upgrade or a new garden", null); break;
             case OnboardingStep.Complete:

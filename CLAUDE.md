@@ -72,7 +72,7 @@ These phases are milestones, not permission to leave earlier integrations broken
 
 ## Checkout contract — must not drift
 
-One valid **new entry** serves one currently queued customer. The player can leave and the transaction finishes. Staying in zone does not process subsequent customers. If nobody was queued on entry, their later arrival doesn't auto-trigger service. No duplicate money.
+**Owner decision 2026-12-14 (replaces the earlier one-customer-per-entry rule):** while a player stands in the checkout zone, every customer who reaches the front of the line is served in order, one transaction at a time, with no exit/re-entry needed. A transaction that has started finishes even if the player leaves; no new transaction starts while nobody is in the zone. Payment goes onto the counter as a **cash pile**, not straight into the balance; the player collects it by proximity. No duplicate money, no double sale.
 
 ## Completion criteria for each task
 

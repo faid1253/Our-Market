@@ -100,6 +100,7 @@ Design event-driven proximity handling (not scanning all interactables each fram
 ## 7. Tomatoes and garden
 
 - Tomato growth state machine: `Empty → Planted → Growing → Mature/Ready → Harvested/Regenerating` (implement with explicit valid transitions).
+- **Owner decision 2026-12-14:** building a garden bed plants it; from then on the plant **always grows on its own** (no player presence needed). Ripe tomatoes that are picked **regrow individually**: if 3 of 6 are picked, those 3 start regrowing at once while the other 3 stay ripe for later.
 - Starter prototype timings: planting dwell **0.4 s**; growth **15 s**; harvest dwell **0.25 s**; collect rate/configurable quantity. Plants regenerate or replant as configured; initial tomatoes are renewable.
 - Clearly distinct visuals for empty soil, seedling, growing plant, ripening, ready. Temporary models okay if explicit.
 - Each cycle produces a bounded, real quantity. Collect only ready available quantity; preserve remaining quantity when carry stack fills.
@@ -126,10 +127,9 @@ Design event-driven proximity handling (not scanning all interactables each fram
 - Customers purchase actual stock, not fabricated inventory; price and quantity from item definitions.
 
 ### 9.2 Checkout contract (important)
-- **Exactly one customer served per valid new player entry into checkout trigger.** Enter when customer ready → immediately claim that customer and begin transaction.
-- Player **can leave immediately**; transaction completes automatically after start.
-- Remaining inside zone serves **no additional customer** even if another queues later. Exit and re-enter required.
-- Entering when no customer is waiting does not queue a future service; a fresh entry must occur.
+- **Owner decision 2026-12-14 (replaces the earlier one-customer-per-new-entry rule):** while the player stands in the checkout zone, customers are served **continuously, in queue order**, one transaction at a time, as each reaches the front of the line. No exit/re-entry is needed between customers.
+- Player **can leave immediately**; a transaction that has started completes automatically. While nobody is in the zone, no new transaction starts; customers wait.
+- **Payment becomes a physical cash pile on the counter** (its own visual asset), not an instant balance change. The player collects it by walking near it (proximity, no button); only then does the money enter the balance. Uncollected cash stays on the counter and can never be lost or counted twice.
 - Prevent double sale, duplicate pay, and negative product quantities; co-op will eventually require authoritative ownership.
 - Feedback: short register animation/sound, coin effect, revenue text, customer exit.
 
@@ -172,6 +172,7 @@ Design event-driven proximity handling (not scanning all interactables each fram
 - Keep center of scene clear; mobile joystick left side; honor safe areas, readable icons/touch targets.
 - HUD shows money, essential hints, progress; in-world zones display prices and filling progress. UI must subscribe to actual state rather than keep independent fake counts.
 - UI screens can be used for composing notes/gifts later; don't force movement-only interaction for text editing.
+- **Deferred polish (owner request 2026-12-14, do after a full working prototype):** make the onboarding instructions at the top of the screen look nicer (currently plain white outlined text). Tracked in tasks.md → "Deferred polish backlog".
 
 ## 13. Art/audio feel
 

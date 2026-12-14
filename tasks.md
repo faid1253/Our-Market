@@ -81,6 +81,8 @@
 - [x] Support logical+visual stock removal for future customer purchases. *(Customers take stock with `ItemTransfer.TryMove(shelf.Stock, customer.Held)`; shelf views follow `Stock.Changed`. Play Mode: shelf 4→3→2→1→0 with views equal at every step.)*
 - [ ] Test partial shelf stock, full shelf, player empty, and scene reload if saving is available. — Partial (3), full (20, overflow refused) and player-empty-after-deposit pass in Play Mode; customers took 3 from the new shelf with shelf+held = 20 conserved. Scene reload waits for save/load (Phase 7).
 
+- [x] **Owner change 2026-12-14: always growing + per-fruit regrowth.** *(`GardenBed.autoPlant` (default on): the bed plants itself as soon as it exists and replants whenever empty; the plot advances every frame regardless of the player. `CropPlot`: after the first maturity each picked tomato starts its own 15 s regrow timer and ripens back individually (invariant ripe + regrowing = slots; picking clean → Regenerating; yield upgrades add growing slots). `CropPlotView` shows a swelling green tomato per regrowing slot. Edit Mode: 11 checks pass (pick 3 → 3 ripe + 3 regrowing; not back at 14.9 s, back at 15.1 s; staggered picks regrow separately; bonus slots; 20 000-step random run keeps the invariant and never exceeds 6 ripe). Play Mode: planted while the player stood elsewhere (0 players in zone), ripe with 6 while away; picked 3 → ready 3 / regrowing 3.)*
+
 **Exit gate:** Crops mature, player harvests them, shelf fills visibly in a uniform slope, quantities stay consistent.
 
 ### Phase 3 — Customers, store opening and checkout
@@ -96,6 +98,9 @@
 - [x] Guard transaction against double payment and duplicate stock claims. *(Station clears its claim before paying (completion runs once); only ready slot-0 customers can be claimed; entry during a running sale serves nobody; `Wallet` refuses non-positive, overspend and overflow (6 checks pass). Totals: 4 stocked → 4 sold → $20 = 4 × $5, 4 transactions, shelf 0. [!] Entry-during-a-running-sale not exercised directly in Play Mode.)*
 - [x] Add basic register/coin/customer-exit feedback. *(Placeholder: floating gold "+$5" above the register (`FloatingText`, self-destroys), money HUD top-left (`HUD/MoneyText`, `MoneyHud` reads `Wallet`, punch on gain), customers walk out and despawn. No sound yet (Phase 6).)*
 - [x] Play-test opening → shopping → checkout → exit repeatedly. *(One Play Mode run via Unity MCP, 5 customers: 4 served across 4 entries, 1 empty-shelf leave; all despawned; console clean. Shelf stock for the test was added directly (`ItemTransfer.TryProduce`) instead of by a stocking trip; stocking itself was verified in Phase 1/2. Player moved by teleport.)*
+
+- [x] **Owner change 2026-12-14: continuous checkout while staffed (replaces one-per-entry, see spec §9.2 / CLAUDE.md).** *(`CheckoutStation` now starts the next transaction whenever a player is in the zone and the head customer is ready. Play Mode, player stood at the counter without leaving: 5 transactions in a row (32.9 / 37.0 / 40.9 / 45.4 / 49.1 s — gaps are customer arrival, not stalls), 6 tomatoes → $30. Edge cases: head customer ready for 4 s with nobody at the counter → 0 transactions; player entered and left the moment the sale started → it completed 0.6 s later; next ready customer was not served in the following 6 s while away.)*
+- [x] **Owner change 2026-12-14: cash pile on the counter.** *(`Assets/Scripts/Economy/CashPile.cs` on `Build_Counter/Built/Checkout/CashPile` (trigger box 1.5×2×2.2 at the counter's right end, ProximityZone Continuous 0.05 s, separate from the checkout zone). Sales `Deposit` there; bills (`Assets/Prefabs/Cash.prefab`, `Mat_Cash`, `Mat_CashBand`, one bill per $5, 2×2 stacked layers, max 40 shown) sit on `CashStackPoint` (unit scale). Walking into it moves money to the wallet in bundles (≥$5, ~20 ticks for a big pile) with a bill flying to the player; removal only after the wallet accepts. Play Mode: wallet stayed $0 through all 5 sales while the pile grew to $30; collected in 0.27 s → wallet $30, pile $0, 0 bills left. New onboarding step `CollectCash` after FirstSale ("Walk to the cash on the counter to collect it"); reached FirstUpgrade after collecting.)*
 
 **Exit gate:** A newly stocked market attracts customers, a sale consumes stock and creates revenue exactly once.
 
@@ -139,6 +144,10 @@
 - [ ] Test readable UI and camera on representative iPhone aspect ratios.
 
 **Exit gate:** First market gameplay is understandable, responsive and visually cohesive on mobile-oriented screen layouts.
+
+### Deferred polish backlog (owner requests — after a full working prototype)
+
+- [ ] Onboarding instructions at the top of the screen: nicer look (panel/background, icon, typography, entry animation). Requested 2026-12-14; current version is plain white outlined UI Text (`HUD/GoalText`, `GuideView`).
 
 ### Phase 7 — Save/load and deployment validation
 
@@ -242,5 +251,11 @@
 - **Done & verified:** duplicate-trigger fix, ItemDefinition/containers/transfer, data-backed carry + shelf, ProximityZone modes, camera fixed-orientation check, Play Mode loop tests.
 - **Open:** keyboard movement (manual owner check); 60% screen framing — stopped before changing the camera (owner approval required; spec wording conflict, see report).
 - **Next:** camera framing once approved; then Phase 1 exit gate with keyboard walk-through.
+
+### 2026-12-14 — Owner changes before Phase 6 (crops, checkout, cash pile)
+- **Changed:** `CropPlot.cs`, `CropPlotView.cs`, `GardenBed.cs`, `CheckoutStation.cs`, `MarketProgression.cs`; new `Economy/CashPile.cs`, `Prefabs/Cash.prefab`, `Materials/Mat_Cash.mat`, `Mat_CashBand.mat`; scene: CashPile under the counter, wired to CheckoutStation and MarketProgression. Docs: CLAUDE.md checkout contract + spec §7/§9.2 record the owner decisions; spec §12 + "Deferred polish backlog" hold the nicer onboarding-text request.
+- **Verified:** Unity MCP reconnected after PC restart. Compiles clean; Edit Mode crop checks pass; one full teleport-only playthrough from an empty plot (auto-plant, ripening while away, per-fruit regrow, 5 continuous sales, cash collection, onboarding to FirstUpgrade) plus checkout edge cases. Console clean; Play Mode exited, test hooks removed.
+- **Not verified:** keyboard feel of collecting cash (owner playthrough); `CheckoutStation` still has an unused serialized `economy` value in the scene (harmless).
+- **Next:** Phase 6 — right-edge panel, settings, joystick, feedback.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->
