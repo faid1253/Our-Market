@@ -84,6 +84,7 @@ public class CheckoutStation : MonoBehaviour
 
         customer.CompleteCheckout();
         TransactionsCompleted++;
+        GameAudio.Play(GameSfx.Sale);
 
         Debug.Log("Sold " + items + " for $" + price + ". Cash on counter: $" + (cashPile != null ? cashPile.Amount : 0));
 

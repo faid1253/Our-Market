@@ -136,14 +136,14 @@
 
 ### Phase 6 — Mobile UI, sound and polish
 
-- [ ] Add small currency HUD and optional progression prompts.
-- [ ] Build right-edge collapsible icon panel with Upgrades, Construction, Expansion, Friends and Settings.
-- [ ] Make Expansion and Friends explicit future placeholders; do not simulate real networking.
-- [ ] Add master/music/SFX controls and persistent settings.
-- [ ] Add mobile joystick with touch-safe layout; preserve desktop play testing.
-- [ ] Add pickup, shelf, crop, sale and construction visual/audio feedback.
-- [ ] Upgrade placeholder assets to consistent original stylized low-poly models where feasible.
-- [ ] Test readable UI and camera on representative iPhone aspect ratios.
+- [x] Add small currency HUD and optional progression prompts. *(Money HUD + onboarding goal text from Phases 3/5, now inside `HUD/SafeArea` (`SafeArea.cs` fits Screen.safeArea; re-applies on rotation/resize).)*
+- [x] Build right-edge collapsible icon panel with Upgrades, Construction, Expansion, Friends and Settings. *(2026-12-14: `Assets/Scripts/UI/SidePanel.cs` on `HUD/SafeArea/SidePanel` builds its UGUI at start: collapse tab + 5 icons (118 px) on the right edge, page to their left. Upgrades/Build pages read the real UpgradeZone/ConstructionZone state every 0.25 s while open (level, $paid/$cost, locked, built); buying stays on the in-world pads. Play Mode: each page opens with only its rows (4/5/2/2/3), same icon closes, collapse hides icons and keeps the tab. Render: `Temp/Captures/phase6_build_page.png`. Icons are placeholder glyphs.)*
+- [x] Make Expansion and Friends explicit future placeholders; do not simulate real networking. *("Coming soon" / "Not connected - offline only" text; no networking code.)*
+- [x] Add master/music/SFX controls and persistent settings. *(`Assets/Scripts/Settings/GameSettings.cs` on `GameSystems` (PlayerPrefs keys `settings.masterVolume/musicVolume/sfxVolume`, defaults 1 / 0.5 / 0.8, saved on panel close, pause and quit). Play Mode: moving the 3 sliders set the values, PlayerPrefs, AudioListener.volume (master), music source (music × 0.35 mix) and SFX source; values restored after the test.)*
+- [x] Add mobile joystick with touch-safe layout; preserve desktop play testing. *(`Assets/Scripts/UI/VirtualJoystick.cs` on `HUD/SafeArea/JoystickArea` (left half, lower 80 %): floating stick appears under the finger, 110-unit travel, 12 % dead zone, ignores a second finger; off on desktop unless `showOnDesktop`. `PlayerMovement.joystick` reference; same world mapping as WASD, analog speed. EventSystem + StandaloneInputModule added (legacy input). Play Mode with simulated pointer events: right → (1,0) clamped at 110, half up → (0,0.5), tiny drag → 0, second finger ignored, release hides; full forward push walked exactly 4.00 m/s along +Z. [!] Real touch on a device not tested.)*
+- [x] Add pickup, shelf, crop, sale and construction visual/audio feedback. *(`Assets/Scripts/Audio/GameAudio.cs` on `GameSystems`. PLACEHOLDER SOUNDS synthesised in code (owner left the choice open; no audio files): pickup (pitch rises with stack), deposit, register ka-ching on sale, coin on cash collect, funding ticks (throttled 0.1 s), build-complete and upgrade arpeggios, UI click, and a calm 9.6 s music loop. Optional real-clip override for music. Visuals: bills fly to the player, "+$N" when the pile is swept, plus earlier floating text/pad fills/money punch. Play Mode: music looping, sale SFX playing, pitched one-shot source created. Sound quality not judged by ear — owner check.)*
+- [ ] Upgrade placeholder assets to consistent original stylized low-poly models where feasible. — Not started (art pass; capsules/primitives remain).
+- [ ] Test readable UI and camera on representative iPhone aspect ratios. — Only checked in the 1120×737 Editor Game view; needs device/Device Simulator check.
 
 **Exit gate:** First market gameplay is understandable, responsive and visually cohesive on mobile-oriented screen layouts.
 
@@ -259,5 +259,10 @@
 - **Verified:** Unity MCP reconnected after PC restart. Compiles clean; Edit Mode crop checks pass; one full teleport-only playthrough from an empty plot (auto-plant, ripening while away, per-fruit regrow, 5 continuous sales, cash collection, onboarding to FirstUpgrade) plus checkout edge cases. Console clean; Play Mode exited, test hooks removed.
 - **Not verified:** keyboard feel of collecting cash (owner playthrough); `CheckoutStation` still has an unused serialized `economy` value in the scene (harmless).
 - **Next:** Phase 6 — right-edge panel, settings, joystick, feedback.
+
+### 2026-12-14 — Garden zone fix + Phase 6 UI/audio/joystick
+- **Changed:** both `TomatoHarvestZone` triggers enlarged (all sides). New: `Assets/Scripts/UI/SidePanel.cs`, `UI/VirtualJoystick.cs`, `UI/SafeArea.cs`, `Settings/GameSettings.cs`, `Audio/GameAudio.cs`. Edited: `PlayerMovement.cs` (joystick), `ConstructionZone.cs` (DisplayName, build sound), `UpgradeZone.cs` (Definition, upgrade sound), `CheckoutStation.cs` (sale sound), `CashPile.cs` (coin sound, "+$N"). Scene: `GameSystems` (GameSettings, GameAudio), `EventSystem`, `HUD/SafeArea` (JoystickArea, MoneyText, GoalText, SidePanel).
+- **Verified:** compile clean; Play Mode checks above; console clean; Play Mode exited.
+- **Open:** art pass; iPhone aspect/safe-area check; real touch; owner listen-through of placeholder sounds.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->

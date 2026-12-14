@@ -37,6 +37,7 @@ public class UpgradeZone : MonoBehaviour
     public int Level { get; private set; }
     public bool IsMaxed => definition != null && Level >= definition.LevelCount;
     public ConstructionProject CurrentProject => project;
+    public UpgradeDefinition Definition => definition;
 
     private void Awake()
     {
@@ -146,6 +147,7 @@ public class UpgradeZone : MonoBehaviour
 
         string message = definition.DisplayName + " Lv " + Level + "!";
         Debug.Log("Upgrade bought: " + message);
+        GameAudio.Play(GameSfx.Upgrade);
         FloatingText.Spawn(transform.position + Vector3.up * 1.6f, message, new Color(0.45f, 0.95f, 0.45f), 1.4f);
 
         StartLevel();

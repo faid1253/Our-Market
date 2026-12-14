@@ -9,6 +9,9 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float moveSpeed = 4f;
     [SerializeField] private float rotationSpeed = 12f;
 
+    [Tooltip("Optional on-screen joystick (mobile). Keyboard always works too.")]
+    [SerializeField] private VirtualJoystick joystick;
+
     private CharacterController controller;
 
     public float MoveSpeed => moveSpeed;
@@ -38,10 +41,19 @@ public class PlayerMovement : MonoBehaviour
         if (controller == null)
             return;
 
-        float x = Input.GetAxisRaw("Horizontal");
-        float z = Input.GetAxisRaw("Vertical");
-
-        Vector3 direction = new Vector3(x, 0f, z).normalized;
+        // Same mapping for keyboard and joystick: right = world +X, up = world +Z.
+        Vector3 direction;
+        if (joystick != null && joystick.Value.sqrMagnitude > 0f)
+        {
+            Vector2 stick = Vector2.ClampMagnitude(joystick.Value, 1f);
+            direction = new Vector3(stick.x, 0f, stick.y); // analog: partial push walks slower
+        }
+        else
+        {
+            float x = Input.GetAxisRaw("Horizontal");
+            float z = Input.GetAxisRaw("Vertical");
+            direction = new Vector3(x, 0f, z).normalized;
+        }
 
         controller.SimpleMove(direction * moveSpeed);
 

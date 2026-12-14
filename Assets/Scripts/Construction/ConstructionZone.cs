@@ -41,6 +41,7 @@ public class ConstructionZone : MonoBehaviour
     private bool builtFinalized;
 
     public ConstructionProject Project => project;
+    public string DisplayName => string.IsNullOrEmpty(displayName) ? projectId : displayName;
 
     private void Awake()
     {
@@ -141,6 +142,7 @@ public class ConstructionZone : MonoBehaviour
                         builtObject.SetActive(true);
                     }
                     Debug.Log("Built: " + projectId + " ($" + changed.Cost + ").");
+                    GameAudio.Play(GameSfx.BuildComplete);
                 }
                 break;
         }

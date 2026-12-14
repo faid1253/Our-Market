@@ -35,6 +35,7 @@ public class CashPile : MonoBehaviour
     [SerializeField] private float flyDuration = 0.25f;
 
     private ProximityZone zone;
+    private int sweepTotal; // feedback only: money taken since the pile was last emptied
     private readonly List<GameObject> bills = new List<GameObject>();
     private readonly List<FlyingBill> flying = new List<FlyingBill>();
 
@@ -113,6 +114,14 @@ public class CashPile : MonoBehaviour
         Vector3 from = bills.Count > 0 ? bills[bills.Count - 1].transform.position : stackPoint.position;
         SyncBills();
         LaunchBill(from, player.transform);
+        GameAudio.Play(GameSfx.CashCollect, 1f + Mathf.Min(0.3f, TotalCollected * 0.002f));
+        sweepTotal += take;
+        if (Amount == 0)
+        {
+            // One "+$N" for the whole pile swept up.
+            FloatingText.Spawn(player.transform.position + Vector3.up * 2.6f, "+$" + sweepTotal, new Color(1f, 0.85f, 0.2f), 1.1f);
+            sweepTotal = 0;
+        }
         Changed?.Invoke(this);
     }
 
