@@ -17,6 +17,8 @@ public class ConstructionZone : MonoBehaviour
     [Header("Project")]
     [Tooltip("Stable ID for saves. Never change after release.")]
     [SerializeField] private string projectId = "";
+    [Tooltip("Name shown above the price, e.g. \"Shop\".")]
+    [SerializeField] private string displayName = "";
     [Min(0)] [SerializeField] private int cost = 50;
     [Range(1f, 2f)] [SerializeField] private float buildDuration = 1.5f;
     [SerializeField] private bool startLocked = false;
@@ -149,9 +151,12 @@ public class ConstructionZone : MonoBehaviour
     private void RefreshMarker()
     {
         if (label != null)
-            label.text = project.State == ConstructionState.Locked
+        {
+            string price = project.State == ConstructionState.Locked
                 ? "Locked"
                 : "$" + project.Paid + " / $" + project.Cost;
+            label.text = string.IsNullOrEmpty(displayName) ? price : displayName + "\n" + price;
+        }
 
         if (fillBar != null)
         {

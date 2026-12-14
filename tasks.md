@@ -118,12 +118,12 @@
 
 ### Phase 5 — Starter journey and progression
 
-- [ ] Create clean-save undeveloped starting plot.
-- [ ] Implement sequence: build shop → garden → first tomatoes → shelf → stock → checkout → open → first sale → next upgrade.
-- [ ] Add short in-world guidance and unobtrusive goal indicators.
-- [ ] Unlock customers only when required objects **and stock** are present.
-- [ ] Handle returning players without replaying completed onboarding.
-- [ ] Test clean-save new-player flow end to end without cheats or Editor interventions.
+- [x] Create clean-save undeveloped starting plot. *(2026-12-14: existing structures moved (world positions kept) under build pads, saved inactive: `Build_Shop` (pad 0,·,−6 → `Wooden_Shop_Floor`), `Build_Garden` (pad 7,·,1 → `Gardenbed` + `GardenPlantView`), `Build_Shelf` (pad 0.2,·,−3.6 → `TomatoShelfStation`), `Build_Counter` (pad −3,·,3.3 → `CounterBase`, `CounterTop`, `Checkout`). $10 each; starting money $40 (`MarketEconomy.startingMoney`); player start (0, 1, −8.5). Play Mode start: only grass, player, HUD ($40) and the Shop pad visible, 0 customers.)*
+- [x] Implement sequence: build shop → garden → first tomatoes → shelf → stock → checkout → open → first sale → next upgrade. *(`Assets/Scripts/Progression/MarketProgression.cs`: steps BuildShop, BuildGarden, HarvestTomato, BuildShelf, StockShelf, BuildCounter, FirstSale, FirstUpgrade, Complete, judged from real state each frame (already-satisfied steps are skipped); a step's pad appears only when reached; a build counts only once its animation finishes. Upgrade pads (moved into the shop at x 3.8) and the Garden 2 pad appear after the first sale; FirstUpgrade completes on the first money spent there. Play Mode run 2: shop built 2.49 s, garden 4.95, planted 5.36, 3 picked by 20.4, shelf 23.23 (the 3 tomatoes were stocked while the shelf built, because the shelf pad overlaps its stocking zone, so StockShelf was skipped), counter 25.69, market open 25.69, first sale 33.42 ($10), first upgrade payment 33.94 → Complete.)*
+- [x] Add short in-world guidance and unobtrusive goal indicators. *(`GuideView`: one-line goal at the top of the HUD (`HUD/GoalText`) and a small spinning gold diamond (`GuideMarker`) bobbing over the current pad/station; "Your market is open!" then hides after 4 s (checked: label and marker off). Pads now show a name ("Shop", "Garden 2"…) above the price; all pad markers raised 6 cm so they show on the shop floor. Not cancellable yet (no settings UI).)*
+- [x] Unlock customers only when required objects **and stock** are present. *(Spawner gates are now set by progression from finished builds (`CustomerSpawner.SetGates`; scene flags default false) plus the existing ≥1 stock rule. Play Mode: "Market open" logged at the moment the counter finished, not before.)*
+- [ ] Handle returning players without replaying completed onboarding. — [!] Blocked on save/load (Phase 7). `MarketProgression.Step` + `RestoreStep()` and `ConstructionProject.Restore()` are ready for it.
+- [ ] Test clean-save new-player flow end to end without cheats or Editor interventions. — Two full Play Mode runs from the clean start with **no** added money, stock or growth (real 15 s crop, real customers, real funding); console clean. [!] Movement was done by teleporting the player (MCP cannot press keys), so an owner playthrough with the keyboard is still needed to tick this.
 
 **Exit gate:** New player can naturally reach first completed customer sale from an empty plot.
 

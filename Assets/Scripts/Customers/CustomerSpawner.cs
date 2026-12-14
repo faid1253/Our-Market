@@ -43,6 +43,15 @@ public class CustomerSpawner : MonoBehaviour
     private int spawnedTotal;
 
     public bool IsOpen { get; private set; }
+
+    /// <summary>Set by progression as the required structures are built.</summary>
+    public void SetGates(bool shop, bool garden, bool shelfReady, bool checkout)
+    {
+        shopBuilt = shop;
+        gardenBuilt = garden;
+        shelfBuilt = shelfReady;
+        checkoutBuilt = checkout;
+    }
     public IReadOnlyList<CustomerController> ActiveCustomers => active;
 
     private void OnEnable()
