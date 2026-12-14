@@ -27,6 +27,17 @@ public class Wallet
         return true;
     }
 
+    /// <summary>
+    /// Load path only: sets the saved balance. Raises <see cref="Changed"/>
+    /// with delta 0 so listeners refresh without treating it as income or
+    /// spending.
+    /// </summary>
+    public void Restore(int money)
+    {
+        Money = Math.Max(0, money);
+        Changed?.Invoke(this, 0);
+    }
+
     public bool TrySpend(int amount)
     {
         if (amount <= 0 || amount > Money)

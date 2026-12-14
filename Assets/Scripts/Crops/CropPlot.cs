@@ -108,6 +108,55 @@ public class CropPlot
         return true;
     }
 
+    /// <summary>Elapsed seconds of every regrowing fruit (for saves).</summary>
+    public float[] RegrowTimersSnapshot() => regrowTimers.ToArray();
+
+    /// <summary>
+    /// Load path: rebuilds this plot from saved values on a fresh, empty plot.
+    /// Ripe items are re-created exactly once here; counts are clamped so a
+    /// bad save cannot exceed the plant's fruit slots.
+    /// </summary>
+    public void Restore(CropState state, float growthElapsed, int ready, float[] regrowing, int yieldBonus)
+    {
+        if (Crop == null)
+            return;
+
+        YieldBonus = Mathf.Max(0, yieldBonus);
+        ReadyStock.SetCapacity(YieldPerCycle);
+        while (ItemTransfer.TryConsume(ReadyStock, Crop.ProducedItem)) { }
+        regrowTimers.Clear();
+        GrowthElapsed = 0f;
+
+        bool producing = state == CropState.Ready || state == CropState.Regenerating;
+        if (!producing)
+        {
+            if (state == CropState.Planted || state == CropState.Growing)
+                GrowthElapsed = Mathf.Clamp(growthElapsed, 0f, Crop.GrowthTime);
+            State = state;
+            Changed?.Invoke(this);
+            return;
+        }
+
+        ready = Mathf.Clamp(ready, 0, YieldPerCycle);
+        for (int i = 0; i < ready; i++)
+            ItemTransfer.TryProduce(ReadyStock, Crop.ProducedItem);
+
+        if (Crop.Regrows)
+        {
+            // Keep ripe + regrowing == slots; oldest (most grown) first.
+            int need = YieldPerCycle - ready;
+            for (int i = 0; i < need; i++)
+            {
+                float t = regrowing != null && i < regrowing.Length ? regrowing[i] : 0f;
+                regrowTimers.Add(Mathf.Clamp(t, 0f, Crop.RegrowTime));
+            }
+            regrowTimers.Sort((a, b) => b.CompareTo(a));
+        }
+
+        State = ready > 0 ? CropState.Ready : (Crop.Regrows ? CropState.Regenerating : CropState.Empty);
+        Changed?.Invoke(this);
+    }
+
     public bool TryPlant()
     {
         if (State != CropState.Empty || Crop == null || Crop.ProducedItem == null)

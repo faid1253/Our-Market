@@ -43,6 +43,7 @@ public class CustomerController : MonoBehaviour
 
     public CustomerState State { get; private set; } = CustomerState.WalkToShelf;
     public ItemContainer Held { get; private set; }
+    public TomatoShelf Shelf => shelf;
 
     /// <summary>True when standing at the front of the line, ready to be served.</summary>
     public bool IsReadyForCheckout =>

@@ -18,6 +18,9 @@ using UnityEngine;
 [RequireComponent(typeof(ProximityZone))]
 public class GardenBed : MonoBehaviour
 {
+    [Tooltip("Stable ID for saves. Never change after release.")]
+    [SerializeField] private string gardenId = "";
+
     [SerializeField] private CropDefinition crop;
 
     [Tooltip("Plant automatically (and replant whenever empty) instead of waiting for the player to stand on the soil.")]
@@ -33,6 +36,7 @@ public class GardenBed : MonoBehaviour
         new Dictionary<PlayerCarryStack, float>();
 
     public CropPlot Plot => plot;
+    public string GardenId => gardenId;
 
     private void Awake()
     {

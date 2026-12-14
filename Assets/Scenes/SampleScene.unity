@@ -3279,6 +3279,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c142b53e91a84114080b769832d49926, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gardenId: garden_tomato_2
   crop: {fileID: 11400000, guid: a83f9aa8ddbdc3e4baf397893b22eb56, type: 2}
   autoPlant: 1
   view: {fileID: 204286697}
@@ -3419,6 +3420,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c142b53e91a84114080b769832d49926, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gardenId: garden_tomato_1
   crop: {fileID: 11400000, guid: a83f9aa8ddbdc3e4baf397893b22eb56, type: 2}
   autoPlant: 1
   view: {fileID: 1914558400}
@@ -3905,6 +3907,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
   settings: {fileID: 1513243571}
+  saveService: {fileID: 1513243573}
   upgrades:
   - {fileID: 1410165243}
   - {fileID: 169945755}
@@ -6183,6 +6186,7 @@ GameObject:
   - component: {fileID: 1513243572}
   - component: {fileID: 1513243571}
   - component: {fileID: 1513243570}
+  - component: {fileID: 1513243573}
   m_Layer: 0
   m_Name: GameSystems
   m_TagString: Untagged
@@ -6238,6 +6242,43 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 16
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1513243573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513243569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c61a0129ebc3770469517755a0e7bf5c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fileName: ourmarket_save.json
+  loadOnStart: 1
+  saveEnabled: 1
+  autosaveInterval: 5
+  economy: {fileID: 158306620}
+  progression: {fileID: 1830550538}
+  player: {fileID: 567918218}
+  cashPile: {fileID: 37605573}
+  constructions:
+  - {fileID: 484367359}
+  - {fileID: 1147693163}
+  - {fileID: 1554945877}
+  - {fileID: 1815746375}
+  - {fileID: 2075651719}
+  upgrades:
+  - {fileID: 169945755}
+  - {fileID: 310525705}
+  - {fileID: 1410165243}
+  gardens:
+  - {fileID: 573923315}
+  - {fileID: 575951568}
+  shelves:
+  - {fileID: 1888389281}
+  itemCatalog:
+  - {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
 --- !u!1 &1532377278
 GameObject:
   m_ObjectHideFlags: 0
@@ -7823,6 +7864,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14b6842882cfb4b44a56eca5e90f11b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  shelfId: shelf_tomato_1
   shelfCapacity: 20
   acceptedItem: {fileID: 11400000, guid: 89cc3c4dfe8e31542817f9e71b01171e, type: 2}
   displayPoint: {fileID: 153766730}

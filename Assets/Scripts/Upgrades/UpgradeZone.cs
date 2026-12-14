@@ -32,6 +32,7 @@ public class UpgradeZone : MonoBehaviour
     private ProximityZone zone;
     private ConstructionProject project;
     private readonly HashSet<PlayerCarryStack> mustStepOff = new HashSet<PlayerCarryStack>();
+    private bool restored;
 
     /// <summary>Levels bought so far (0 = none).</summary>
     public int Level { get; private set; }
@@ -46,7 +47,35 @@ public class UpgradeZone : MonoBehaviour
         if (definition == null || economy == null)
             Debug.LogWarning("UpgradeZone needs a definition and an economy.", this);
 
+        if (!restored)
+            StartLevel();
+    }
+
+    /// <summary>
+    /// Load path: re-applies <paramref name="level"/> bought levels silently
+    /// and restores the partial payment on the next one. Garden-yield
+    /// effects are not re-applied: the garden's own save already holds its
+    /// fruit slots. Call once, on a fresh scene.
+    /// </summary>
+    public void RestoreSaved(int level, int paid)
+    {
+        if (definition == null)
+            return;
+
+        restored = true;
+        level = Mathf.Clamp(level, 0, definition.LevelCount);
+
+        for (int i = 0; i < level; i++)
+        {
+            Level++;
+            if (definition.Kind != UpgradeKind.GardenYield)
+                ApplyEffect();
+        }
+
         StartLevel();
+
+        if (project != null && paid > 0)
+            project.Restore(Mathf.Min(paid, project.Cost - 1), ConstructionState.PartlyFunded);
     }
 
     private void OnEnable()

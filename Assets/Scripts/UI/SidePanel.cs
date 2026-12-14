@@ -18,6 +18,7 @@ public class SidePanel : MonoBehaviour
 {
     [SerializeField] private Font font;
     [SerializeField] private GameSettings settings;
+    [SerializeField] private SaveService saveService;
     [SerializeField] private List<UpgradeZone> upgrades = new List<UpgradeZone>();
     [SerializeField] private List<ConstructionZone> constructions = new List<ConstructionZone>();
 
@@ -126,6 +127,8 @@ public class SidePanel : MonoBehaviour
                 AddSlider("Master volume", settings != null ? settings.MasterVolume : 1f, v => { if (settings != null) settings.SetMasterVolume(v); });
                 AddSlider("Music", settings != null ? settings.MusicVolume : 0.5f, v => { if (settings != null) settings.SetMusicVolume(v); });
                 AddSlider("Sound effects", settings != null ? settings.SfxVolume : 0.8f, v => { if (settings != null) settings.SetSfxVolume(v); });
+                if (saveService != null)
+                    AddResetButton();
                 break;
         }
 
@@ -229,6 +232,29 @@ public class SidePanel : MonoBehaviour
             else if (img.name == "Fill") img.color = new Color(0.95f, 0.62f, 0.20f);
             else if (img.name == "Handle") { img.color = inkColor; img.rectTransform.sizeDelta = new Vector2(44f, 0f); }
         }
+    }
+
+    // Two taps: the first arms it (label changes), the second resets.
+    private void AddResetButton()
+    {
+        Button b = MakeButton("Reset", pageBody, "Reset progress", "", out Image img, out Text label);
+        img.color = new Color(0.93f, 0.80f, 0.74f);
+        label.fontSize = 28;
+        b.gameObject.AddComponent<LayoutElement>().minHeight = 70f;
+
+        bool armed = false;
+        b.onClick.AddListener(() =>
+        {
+            GameAudio.Play(GameSfx.UiClick);
+            if (!armed)
+            {
+                armed = true;
+                label.text = "Tap again to erase your market";
+                img.color = new Color(0.95f, 0.55f, 0.45f);
+                return;
+            }
+            saveService.ResetProgress();
+        });
     }
 
     private void ClearBody()

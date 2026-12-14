@@ -68,6 +68,13 @@ public class MarketProgression : MonoBehaviour
     {
         Step = step;
         EnterStep(step);
+
+        // A returning player who finished onboarding sees no guide at all.
+        if (step == OnboardingStep.Complete && guide != null)
+        {
+            completeTimer = 0f;
+            guide.Hide();
+        }
     }
 
     private void Update()
@@ -105,7 +112,11 @@ public class MarketProgression : MonoBehaviour
                 return shelf != null && (shelf.Stock.Count > 0 || (checkout != null && checkout.TransactionsCompleted > 0));
             case OnboardingStep.BuildCounter: return IsBuilt(counterPad);
             case OnboardingStep.FirstSale: return checkout != null && checkout.TransactionsCompleted > 0;
-            case OnboardingStep.CollectCash: return cashPile == null || cashPile.TotalCollected > 0;
+            case OnboardingStep.CollectCash:
+                // Normally reached right after a sale. After a reload with an
+                // empty counter there is nothing to collect, so move on.
+                return cashPile == null || cashPile.TotalCollected > 0 ||
+                       (cashPile.Amount == 0 && (checkout == null || checkout.TransactionsCompleted == 0));
             case OnboardingStep.FirstUpgrade:
                 // Any spending after the first sale (upgrade or expansion).
                 return economy != null && SpentSinceUpgradeStep();

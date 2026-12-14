@@ -39,9 +39,34 @@ public class ConstructionZone : MonoBehaviour
     private ConstructionProject project;
     private Vector3 builtScale = Vector3.one;
     private bool builtFinalized;
+    private bool restoring;
+    private bool hasPendingRestore;
+    private int pendingPaid;
+    private ConstructionState pendingState;
 
     public ConstructionProject Project => project;
     public string DisplayName => string.IsNullOrEmpty(displayName) ? projectId : displayName;
+    public string ProjectId => projectId;
+
+    /// <summary>
+    /// Load path: applies saved progress silently (a finished build appears
+    /// built, without animation or sound). Works before Awake too: the
+    /// values are kept and applied when the project is created.
+    /// </summary>
+    public void RestoreSaved(int paid, ConstructionState state)
+    {
+        if (project == null)
+        {
+            hasPendingRestore = true;
+            pendingPaid = paid;
+            pendingState = state;
+            return;
+        }
+
+        restoring = true;
+        project.Restore(paid, state);
+        restoring = false;
+    }
 
     private void Awake()
     {
@@ -57,6 +82,12 @@ public class ConstructionZone : MonoBehaviour
         {
             builtScale = builtObject.transform.localScale;
             builtObject.SetActive(false);
+        }
+
+        if (hasPendingRestore)
+        {
+            hasPendingRestore = false;
+            RestoreSaved(pendingPaid, pendingState);
         }
 
         if (economy == null)
@@ -141,8 +172,11 @@ public class ConstructionZone : MonoBehaviour
                         builtObject.transform.localScale = builtScale;
                         builtObject.SetActive(true);
                     }
-                    Debug.Log("Built: " + projectId + " ($" + changed.Cost + ").");
-                    GameAudio.Play(GameSfx.BuildComplete);
+                    if (!restoring)
+                    {
+                        Debug.Log("Built: " + projectId + " ($" + changed.Cost + ").");
+                        GameAudio.Play(GameSfx.BuildComplete);
+                    }
                 }
                 break;
         }

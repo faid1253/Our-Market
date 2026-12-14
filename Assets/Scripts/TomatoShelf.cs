@@ -12,6 +12,9 @@ using UnityEngine;
 [RequireComponent(typeof(ProximityZone))]
 public class TomatoShelf : MonoBehaviour
 {
+    [Tooltip("Stable ID for saves. Never change after release.")]
+    [SerializeField] private string shelfId = "";
+
     [Header("Stock Settings")]
     [SerializeField] private int shelfCapacity = 20;
 
@@ -48,6 +51,7 @@ public class TomatoShelf : MonoBehaviour
     }
 
     public int StoredTomatoes => Stock.Count;
+    public string ShelfId => shelfId;
 
     /// <summary>The item this shelf holds and sells.</summary>
     public ItemDefinition AcceptedItem => acceptedItem;
