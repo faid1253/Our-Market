@@ -55,13 +55,13 @@
 - [x] Define `ItemDefinition` data shape with ID, visual prefab, value and stacking details (starting tomato). *(2026-12-14: `Assets/Scripts/Items/ItemDefinition.cs` (itemId, displayName, category, visualPrefab, stackHeight, saleValue) + `Assets/ScriptableObjects/Items/Tomato.asset` (id `tomato`, Tomato.prefab, stackHeight 0.35 = existing carry spacing, saleValue 5 — placeholder price, configurable). Also `ItemContainer` (capacity, optional item filter, LIFO, Changed event) and `ItemTransfer` (atomic TryMove / TryProduce / TryConsume). Verified in Editor via MCP: 12 logic checks + 10,000 random moves with conserved totals, all pass.)*
 - [x] Build/reconcile reusable trigger modes: enter-once, dwell, continuous. *(2026-12-14: `Assets/Scripts/Proximity/ProximityZone.cs` — one component per trigger; events PlayerEntered/PlayerExited/Activated/Ticked, `TickCondition` hold, per-player timers, `maxTicksPerFrame` (1 = no bursts; raise for funding). Garden and shelf are now consumers; their own trigger code removed. Scene: ProximityZone added to `TomatoHarvestZone` (Continuous 0.4/0.4) and `ShelfStockZone` (Continuous 0.15/0.15); old `harvestInterval`/`depositInterval` fields removed. Verified in Play Mode — see Test checklist "Proximity modes".)*
 - [x] Handle duplicate collider entries and player-specific dwell occupancy safely. *(2026-12-13: new `PlayerZoneOccupancy` counts colliders per player; `TomatoGarden`/`TomatoShelf` run timers once per player per frame in `Update`. Orphaned colliders (disabled/destroyed/teleported, no exit event) are pruned when they stop reporting `OnTriggerStay`. Verified in Play Mode via Unity MCP — see Test checklist "Double trigger". Player `CapsuleCollider` deliberately kept; zones no longer care how many colliders the player has.)*
-- [ ] Ensure movement controls work with existing input configuration.
-- [ ] Preserve fixed-orientation smooth-follow camera and independently turning player.
+- [ ] Ensure movement controls work with existing input configuration. — Config verified 2026-12-14: legacy Input Manager active; `Horizontal`/`Vertical` axes map arrows + WASD; `PlayerMovement` reads those axes; no input → no drift (Play Mode). [!] Actual key presses cannot be injected through the Unity MCP with the legacy Input Manager → needs a manual owner check (WASD/arrows, diagonal speed, facing).
+- [x] Preserve fixed-orientation smooth-follow camera and independently turning player. *(2026-12-14 Play Mode: player spun 180° then 90° and moved (3,0,2) via CharacterController; camera rotation delta 0.0000°, camera position converged to target offset with 0.0000 error; camera euler (26.57, 5, 0). No camera code changed.)*
 - [ ] Add configurable screen framing to position player roughly 60% up from bottom.
 - [x] Implement/extend physical carrying logic with capacity 3 and visual count matching real data. *(2026-12-14: `PlayerCarryStack.Carried` is an `ItemContainer`; tomato GameObjects are views rebuilt by `ItemViewList` on every change. Visual positions unchanged: carried tomato i at CarryPoint local (0, Σ stackHeight = i×0.35, 0), measured error 0.00000.)*
 - [x] Verify pickup stops at capacity; stacked items are non-physical visual children of carry anchor. *(Play Mode: harvest stops at 3/3; views are CarryPoint children with colliders disabled.)*
 - [x] Implement authoritative garden→player→shelf transfer operations, no item duplication. *(Garden → `ItemTransfer.TryProduce`; player → shelf → `ItemTransfer.TryMove` (atomic). Shelf stock is `TomatoShelf.Stock`; display rebuilt from it with the unchanged layout formula and serialized values (rowHeight 0.12). Play Mode fill to 20: 21 harvested = 20 on shelf + 1 carried, data/view counts equal at every check.)*
-- [ ] Test collection/deposit loop in Unity Play Mode; document results.
+- [x] Test collection/deposit loop in Unity Play Mode; document results. *(See Test checklist: double trigger, orphan cleanup, fill-to-20, proximity modes. Player moved by teleport / `CharacterController.Move`, not keyboard.)*
 
 **Exit gate:** Three tomatoes collected visibly, deposited automatically, returned to garden and collected again; no manual E key.
 
@@ -175,7 +175,7 @@
 
 | Test | Expected | Result / evidence |
 |---|---|---|
-| Camera turn | Player rotates, camera orientation stays fixed | Not run |
+| Camera turn | Player rotates, camera orientation stays fixed | **Pass** 2026-12-14 (Play Mode, MCP): rotation delta 0.0000° after 180° + 90° player spins and a move; position follow error 0.0000. |
 | 3-item carry | Exactly three visible tomatoes, then stop | Not run |
 | Stock deposit | One inventory removed per shelf item added | Not run |
 | Slanted rows | Constant rise each row, 20 visible items | Not run |
@@ -221,5 +221,10 @@
 - **Test procedure note:** an unfocused Unity 2021.3 Editor stops ticking Play Mode; set `Application.runInBackground = true` at runtime (Play session only) before timing tests. Minimizing the Editor also freezes Play Mode.
 - **Checks run:** compile clean; Play Mode fill-to-20 test (Test checklist).
 - **Not verified:** keyboard-driven movement; appearance.
+
+### 2026-12-14 — Phase 1 status at stop
+- **Done & verified:** duplicate-trigger fix, ItemDefinition/containers/transfer, data-backed carry + shelf, ProximityZone modes, camera fixed-orientation check, Play Mode loop tests.
+- **Open:** keyboard movement (manual owner check); 60% screen framing — stopped before changing the camera (owner approval required; spec wording conflict, see report).
+- **Next:** camera framing once approved; then Phase 1 exit gate with keyboard walk-through.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->
