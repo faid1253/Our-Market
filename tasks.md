@@ -236,7 +236,7 @@
 ### 2026-12-14 — Camera yaw −15° (owner request: "slightly off right" so the game reads as 3D)
 - **Changed:** `CameraFollow.yaw` 0 → −15 (camera sits to the right, looking slightly left; world stays axis-aligned). Scene only. Compared yaw −20 / −12 / −15 orthographic and −15 perspective via MCP renders (Temp/Captures); previews reverted before saving.
 - **Verified (Play Mode, MCP):** camera rotation (50, 345, 0) unchanged through player turn; player focus at viewport (0.5000, 0.4000); render at the garden shows side faces of the bed and all 3 carried tomatoes. Console clean.
-- **Open choice for owner:** perspective projection (FOV 35, distance 20 gives similar framing) adds depth; spec still says orthographic initially, so not applied.
+- **Owner decision:** keep orthographic (perspective preview reviewed and declined). Recorded in spec §4.2.
 
 ### 2026-12-14 — Phase 1 status at stop
 - **Done & verified:** duplicate-trigger fix, ItemDefinition/containers/transfer, data-backed carry + shelf, ProximityZone modes, camera fixed-orientation check, Play Mode loop tests.
