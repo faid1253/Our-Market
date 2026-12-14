@@ -1,18 +1,19 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Produce shelf. Authoritative stock lives in <see cref="Stock"/>; the
 /// tomatoes under <c>displayPoint</c> are views rebuilt from it, so the
 /// displayed count always equals the stock count.
+///
+/// Timing comes from the <see cref="ProximityZone"/> on the same GameObject
+/// (Continuous; e.g. delay 0.15 s, interval 0.15 s): each tick moves one
+/// accepted item from the player to the shelf via <see cref="ItemTransfer"/>.
 /// </summary>
-[RequireComponent(typeof(Collider))]
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(ProximityZone))]
 public class TomatoShelf : MonoBehaviour
 {
     [Header("Stock Settings")]
     [SerializeField] private int shelfCapacity = 20;
-    [SerializeField] private float depositInterval = 0.15f;
 
     [Tooltip("The only item this shelf accepts and displays.")]
     [SerializeField] private ItemDefinition acceptedItem;
@@ -29,12 +30,7 @@ public class TomatoShelf : MonoBehaviour
 
     private ItemContainer stock;
     private readonly ItemViewList views = new ItemViewList();
-
-    // Counts each player once, however many of their colliders overlap.
-    private readonly PlayerZoneOccupancy occupancy = new PlayerZoneOccupancy();
-
-    private readonly Dictionary<PlayerCarryStack, float> timers =
-        new Dictionary<PlayerCarryStack, float>();
+    private ProximityZone zone;
 
     /// <summary>Authoritative shelf stock (customers will take from here).</summary>
     public ItemContainer Stock
@@ -55,15 +51,7 @@ public class TomatoShelf : MonoBehaviour
 
     private void Awake()
     {
-        GetComponent<Collider>().isTrigger = true;
-
-        Rigidbody rb = GetComponent<Rigidbody>();
-        rb.isKinematic = true;
-        rb.useGravity = false;
-
-        // Occupancy relies on OnTriggerStay every physics step; a sleeping
-        // body could stop those callbacks.
-        rb.sleepThreshold = 0f;
+        zone = GetComponent<ProximityZone>();
 
         _ = Stock;
 
@@ -74,6 +62,23 @@ public class TomatoShelf : MonoBehaviour
             Debug.LogWarning("TomatoShelf has no displayPoint; stock will be invisible.", this);
     }
 
+    private void OnEnable()
+    {
+        if (zone == null)
+            zone = GetComponent<ProximityZone>();
+
+        zone.Ticked += Deposit;
+        zone.TickCondition = CanDeposit;
+    }
+
+    private void OnDisable()
+    {
+        zone.Ticked -= Deposit;
+
+        if (zone.TickCondition == (System.Func<PlayerCarryStack, bool>)CanDeposit)
+            zone.TickCondition = null;
+    }
+
     private void OnDestroy()
     {
         if (stock != null)
@@ -82,80 +87,24 @@ public class TomatoShelf : MonoBehaviour
         views.Clear();
     }
 
-    private void OnDisable()
+    // Stop stocking when the player has nothing this shelf accepts
+    // or when the shelf is full.
+    private bool CanDeposit(PlayerCarryStack player)
     {
-        // Unity re-sends OnTriggerEnter when the zone is re-enabled.
-        occupancy.Clear();
-        timers.Clear();
+        return acceptedItem != null &&
+               player.Carried.CountOf(acceptedItem) > 0 &&
+               !Stock.IsFull;
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void Deposit(PlayerCarryStack player)
     {
-        OnPlayerEntered(occupancy.AddCollider(other, Time.fixedTime));
-    }
-
-    private void OnTriggerStay(Collider other)
-    {
-        // Only refreshes the collider's "last seen" time; no gameplay here.
-        OnPlayerEntered(occupancy.MarkSeen(other, Time.fixedTime));
-    }
-
-    private void OnPlayerEntered(PlayerCarryStack entered)
-    {
-        if (entered != null)
-            timers[entered] = 0f;
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        PlayerCarryStack exited = occupancy.RemoveCollider(other);
-
-        if (exited != null)
-            timers.Remove(exited);
-    }
-
-    private void Update()
-    {
-        occupancy.PruneInvalid(Time.fixedTime, Time.fixedDeltaTime, OnPlayerPruned);
-
-        // One timer step per player per frame, not per overlapping collider.
-        IReadOnlyList<PlayerCarryStack> players = occupancy.Players;
-
-        for (int i = 0; i < players.Count; i++)
+        if (ItemTransfer.TryMove(player.Carried, Stock, acceptedItem))
         {
-            PlayerCarryStack player = players[i];
-
-            // Stop stocking when the player has nothing this shelf accepts
-            // or when the shelf is full.
-            if (acceptedItem == null || player.Carried.CountOf(acceptedItem) == 0 || Stock.IsFull)
-                continue;
-
-            float timer = timers[player] + Time.deltaTime;
-
-            if (timer >= depositInterval)
-            {
-                if (ItemTransfer.TryMove(player.Carried, Stock, acceptedItem))
-                {
-                    Debug.Log(
-                        "Shelf stocked: " +
-                        Stock.Count + "/" + Stock.Capacity
-                    );
-                }
-
-                timer -= depositInterval;
-
-                // No catch-up bursts after a frame hitch.
-                if (timer >= depositInterval)
-                    timer = 0f;
-            }
-
-            timers[player] = timer;
+            Debug.Log(
+                "Shelf stocked: " +
+                Stock.Count + "/" + Stock.Capacity
+            );
         }
-    }
-
-    private void OnPlayerPruned(PlayerCarryStack player)
-    {
-        timers.Remove(player);
     }
 
     private void OnStockChanged(ItemContainer container)
