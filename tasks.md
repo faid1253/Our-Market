@@ -64,6 +64,7 @@
 - [x] Test collection/deposit loop in Unity Play Mode; document results. *(See Test checklist: double trigger, orphan cleanup, fill-to-20, proximity modes. Player moved by teleport / `CharacterController.Move`, not keyboard.)*
 
 **Exit gate:** Three tomatoes collected visibly, deposited automatically, returned to garden and collected again; no manual E key.
+**Exit gate status 2026-12-14: met.** All three carried tomatoes clear of the capsule after raising `CarryPoint` (local y 0.65 → 1.2; bottom tomato 0.025 m above head) and visible in an MCP camera render; deposit/return/re-collect verified in Play Mode; interactions are zone-only; owner confirmed WASD movement. Camera yaw set 5 → 0 (owner-approved) so the shop is square to the screen.
 
 ### Phase 2 — Real tomato lifecycle and shelf geometry
 
@@ -226,6 +227,11 @@
 - **Implemented:** new `CameraFollow` (fixed pitch/yaw, separate zoom, player screen-height framing, `Snap To Target` context menu); spec §4.2 updated to the owner's My Mini Mart-style camera direction and 40%-from-bottom framing. Owner confirmed WASD movement works.
 - **Verified:** Play Mode framing/rotation checks above; two MCP renders reviewed.
 - **Observed, not changed (owner decision needed):** yaw 5° makes the shop look tilted against a My Mini Mart-style screen-aligned view (yaw 0 would align it); lowest carried tomato hidden inside the player capsule (CarryPoint too low) — carry-visual change, needs approval.
+
+### 2026-12-14 — Yaw 0 + raised carry point (owner-approved)
+- **Changed:** `CameraFollow.yaw` 5 → 0; `Player/CarryPoint` local position (0, 0.65, 0) → (0, 1.2, 0). Scene only; no code change.
+- **Verified (Play Mode, MCP):** 3 carried tomatoes, bottoms at 2.605 / 2.955 / 3.305 vs capsule top 2.580 (all clear); camera rotation (50, 0, 0); render shows all 3; stocking regression OK (3 → shelf, data = views). Console clean.
+- **Phase 1 complete.** Next: Phase 2 — crop state machine (Empty → Planted → Growing → Ready → Harvested) replacing the unlimited garden source.
 
 ### 2026-12-14 — Phase 1 status at stop
 - **Done & verified:** duplicate-trigger fix, ItemDefinition/containers/transfer, data-backed carry + shelf, ProximityZone modes, camera fixed-orientation check, Play Mode loop tests.
