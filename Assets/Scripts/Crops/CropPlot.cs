@@ -20,7 +20,7 @@ public enum CropState
 ///   Planted/Growing/Regenerating → Ready (growth complete; yield created)
 ///   Ready → Regenerating or Empty (last ready item harvested)
 ///
-/// Ripe produce is real: on maturity exactly YieldPerCycle items are created
+/// Ripe produce is real: on maturity exactly YieldPerCycle (definition + upgrade bonus) items are created
 /// in <see cref="ReadyStock"/> (the only creation point); harvesting moves
 /// them to the player through <see cref="ItemTransfer.TryMove"/>.
 /// </summary>
@@ -65,6 +65,24 @@ public class CropPlot
     }
 
     public int ReadyQuantity => ReadyStock.Count;
+
+    /// <summary>Extra items per cycle from upgrades.</summary>
+    public int YieldBonus { get; private set; }
+
+    /// <summary>Items created each time this plot matures.</summary>
+    public int YieldPerCycle => (Crop != null ? Crop.YieldPerCycle : 0) + YieldBonus;
+
+    /// <summary>Raises the yield of every future cycle (upgrades).</summary>
+    public bool AddYieldBonus(int amount)
+    {
+        if (amount <= 0 || Crop == null)
+            return false;
+
+        YieldBonus += amount;
+        ReadyStock.SetCapacity(YieldPerCycle);
+        Changed?.Invoke(this);
+        return true;
+    }
 
     public bool TryPlant()
     {
@@ -118,7 +136,7 @@ public class CropPlot
         GrowthElapsed = 0f;
 
         // The single point where this crop creates items: a bounded yield.
-        for (int i = 0; i < Crop.YieldPerCycle; i++)
+        for (int i = 0; i < YieldPerCycle; i++)
             ItemTransfer.TryProduce(ReadyStock, Crop.ProducedItem);
 
         SetState(CropState.Ready);

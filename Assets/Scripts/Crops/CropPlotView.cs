@@ -109,7 +109,7 @@ public class CropPlotView : MonoBehaviour
     // Fruit sits in a ring around the plant at varied heights.
     private Vector3 FruitPosition(int index)
     {
-        int count = Mathf.Max(1, plot.Crop.YieldPerCycle);
+        int count = Mathf.Max(1, plot.YieldPerCycle);
         float angle = index * Mathf.PI * 2f / count;
         float y = fullPlantHeight * (0.45f + 0.2f * ((index % 3) / 2f));
         return new Vector3(Mathf.Cos(angle) * fruitRingRadius, y, Mathf.Sin(angle) * fruitRingRadius);

@@ -11,6 +11,18 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
 
+    public float MoveSpeed => moveSpeed;
+
+    /// <summary>Permanent speed increase (upgrades).</summary>
+    public void AddMoveSpeed(float amount)
+    {
+        if (amount <= 0f)
+            return;
+
+        moveSpeed += amount;
+        Debug.Log("New move speed: " + moveSpeed.ToString("0.##"));
+    }
+
     private void Awake()
     {
         if (!TryGetComponent(out controller))

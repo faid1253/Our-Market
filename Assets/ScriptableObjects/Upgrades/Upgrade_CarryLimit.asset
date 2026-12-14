@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c00be7e453276244864a282f2a8cff2, type: 3}
+  m_Name: Upgrade_CarryLimit
+  m_EditorClassIdentifier: 
+  upgradeId: carry_limit
+  displayName: Carry
+  kind: 0
+  amountPerLevel: 1
+  levelCosts: 1e00000050000000c8000000
