@@ -58,9 +58,10 @@ Check Unity version, scripting API compatibility, installed packages, active inp
 
 ### 4.2 Fixed follow camera
 - Camera **follows player world position** smoothly but **never turns/orbits based on player facing**.
-- Stylized elevated view looking from the front/bottom of market toward its back/top (shelves face toward camera). Slightly slanted, not fully top-down; orthographic initially.
-- **Player screen framing:** roughly **60% of the screen height up from the bottom** (40% from top), leaving more world visible forward. Use explicit look-ahead or framing offset; simply `LookAt(player)` perfectly centers the character and does **not** meet the intent.
-- Expose height, backward distance, yaw, look height, follow smoothness, orthographic size, framing offset, and optional perspective FOV (only when perspective enabled). Separate angle from zoom. Inspector values are authoritative after Unity serializes fields.
+- **Primary reference (owner decision 2026-12-14):** the camera *feel* of idle-arcade mobile store games, mainly *My Mini Mart* — a steep, high three-quarter view looking down over the store from the front, the store roughly aligned to the screen, zoomed out enough to read several stations at once, smooth follow, never rotating. Use it for angle/zoom/framing feel only; originality rules in §1 still apply.
+- Stylized elevated view looking from the front/bottom of market toward its back/top (shelves face toward camera). Steep three-quarter angle (default pitch ~50°), not fully top-down; orthographic initially (perspective supported).
+- **Player screen framing (owner decision 2026-12-14, resolves earlier conflict):** player sits **below screen centre, default ~40% of screen height up from the bottom**, so **more world is visible ahead** (toward the back/top of the market). Configurable 0.1–0.9. Implemented as a position offset along the camera's up axis; `LookAt(player)` centring does not meet the intent.
+- Expose pitch, yaw, distance, orthographic size / perspective FOV (zoom), player screen height, focus height and follow smoothness. Angle is separate from zoom. Inspector values are authoritative after Unity serializes fields.
 - Only camera **position** should respond to target translation; camera rotation should remain fixed during gameplay.
 - Address camera occlusion when relevant; do not turn camera to compensate for backward-facing shelves.
 
