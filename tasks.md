@@ -30,7 +30,7 @@
   - Checkout, customers, economy/money, construction, UI, save/load: **none exist**.
 - **Discrepancies / bugs found:**
   1. Compile error in `CameraFollow.cs` (above) — blocks everything.
-  2. **Duplicate trigger occupancy:** Player has both `CharacterController` and `CapsuleCollider`. Both fire trigger callbacks; `TomatoGarden`/`TomatoShelf` key timers by `PlayerCarryStack` and add `fixedDeltaTime` per `OnTriggerStay` call, so timers advance ~2× (harvest ≈0.2 s, stock ≈0.075 s), and exiting with one collider while the other is inside resets the timer. Phase 1 must count colliders per player (or remove the redundant CapsuleCollider).
+  2. **Duplicate trigger occupancy:** Player has both `CharacterController` and `CapsuleCollider`. Both fire trigger callbacks; `TomatoGarden`/`TomatoShelf` key timers by `PlayerCarryStack` and add `fixedDeltaTime` per `OnTriggerStay` call, so timers advance ~2× (harvest ≈0.2 s, stock ≈0.075 s), and exiting with one collider while the other is inside resets the timer. Phase 1 must count colliders per player (or remove the redundant CapsuleCollider). **Fixed 2026-12-13** (per-player collider counting; see handoff log). Confirmed in Play Mode before the fix: harvest 0.20 s, stock 0.08 s.
   3. **`ShelfDisplayPoint` nonuniform scale:** local scale (0.5,1,1) under shelf (2,2,0.7) → world scale **(1, 2, 0.7)**. Effective world offsets: X 0.25, rise 0.24, depth 0.126; tomatoes become stretched ellipsoids (world ≈0.35×0.70×0.245). Display point sits at shelf mid-height (world y 1.65), z≈−2.54, ~0.19 m in front of the shelf's front face; rows step +Z (back) so rows 2+ intersect the solid shelf cube. No slanted tray geometry exists. Fix in Phase 2 with a unit-scaled anchor.
   4. Garden harvest is unlimited (spec forbids once production exists) — Phase 2.
   5. Spec's `MainMarket` scene name ≠ actual `SampleScene`; keep `SampleScene` unless owner wants a rename (GUID-safe rename via Editor).
@@ -54,7 +54,7 @@
 
 - [ ] Define `ItemDefinition` data shape with ID, visual prefab, value and stacking details (starting tomato).
 - [ ] Build/reconcile reusable trigger modes: enter-once, dwell, continuous.
-- [ ] Handle duplicate collider entries and player-specific dwell occupancy safely.
+- [x] Handle duplicate collider entries and player-specific dwell occupancy safely. *(2026-12-13: new `PlayerZoneOccupancy` counts colliders per player; `TomatoGarden`/`TomatoShelf` run timers once per player per frame in `Update`. Orphaned colliders (disabled/destroyed/teleported, no exit event) are pruned when they stop reporting `OnTriggerStay`. Verified in Play Mode via Unity MCP — see Test checklist "Double trigger". Player `CapsuleCollider` deliberately kept; zones no longer care how many colliders the player has.)*
 - [ ] Ensure movement controls work with existing input configuration.
 - [ ] Preserve fixed-orientation smooth-follow camera and independently turning player.
 - [ ] Add configurable screen framing to position player roughly 60% up from bottom.
@@ -187,6 +187,9 @@
 | Construction | 1–2 s after funding; built exactly once | Not run |
 | Save/reload | All material state restores exactly once | Not run |
 | Mobile | Touch controls and safe area functional | Not run |
+| Double trigger (Player has CharacterController + CapsuleCollider) | Each zone counts the player once; harvest every 0.4 s, stock every 0.15 s | **Pass** 2026-12-13, Play Mode via Unity MCP. Before fix: harvest 0.20 s, stock 0.08 s (2× speed). After: harvest 0.41/0.40 s, 1 player / 2 colliders tracked; stock average 0.155 s (Editor in background at ~10 fps, so individual intervals snap to ~0.1 s frames). |
+| Zone exit / orphan cleanup | Leaving a zone stops its action; disabled colliders don't leave stale occupancy | **Pass** 2026-12-13. Teleport (CC disable/enable) out of garden → 0 players/colliders/timers, no further harvest. Normal `CharacterController.Move` exit → cleared. Disabling `CapsuleCollider` inside garden → player still counted (1 collider), harvest continued at 0.40 s. |
+| Collect → deposit → collect again | 3 tomatoes, deposit all, return and collect 3 again | **Pass** 2026-12-13 (teleport-driven, no keyboard input). Shelf 3/20 with 3 visuals; carry count matched at each step. |
 
 ## Agent handoff log
 
@@ -202,5 +205,12 @@
 - **Blockers:** compile error CS1024 in `Assets/Scripts/CameraFollow.cs` line 1.
 - **Follow-up (same day):** removed line 1 `#hi` from `Assets/Scripts/CameraFollow.cs`; batch-mode compile succeeded (exit 0, no CS errors/warnings).
 - **Next:** reopen `SampleScene` in Unity, confirm a clean compile and re-save the scene so stale serialized fields refresh; then a manual baseline play test (move, harvest 3, stock shelf). After that, Phase 1 starting with the duplicate-collider trigger occupancy fix.
+
+### 2026-12-13 — Phase 1: duplicate trigger occupancy fix
+- **Implemented:** `PlayerZoneOccupancy` (plain C# tracker: collider→player map, per-player collider count, stale-collider pruning). `TomatoGarden` and `TomatoShelf` now register enters/exits through it, refresh it from `OnTriggerStay` (no gameplay in Stay), and advance one timer per player per frame in `Update` using `Time.deltaTime`. Added `OnDisable` cleanup, `rb.sleepThreshold = 0` on zone bodies so Stay callbacks keep arriving, and no catch-up bursts after frame hitches. Serialized fields and Inspector wiring unchanged.
+- **Files changed:** `Assets/Scripts/PlayerZoneOccupancy.cs` (+ `.meta`, new), `Assets/Scripts/TomatoGarden.cs`, `Assets/Scripts/TomatoShelf.cs`, `tasks.md`. No scene/prefab changes (scene not dirty).
+- **Checks run (Unity 2021.3.21f1 Editor via Unity MCP):** compile clean (0 errors/warnings); Play Mode baseline reproduced the bug; Play Mode after fix: see Test checklist rows "Double trigger", "Zone exit / orphan cleanup", "Collect → deposit → collect again". A first version of the fix kept a stale occupant after a teleport; found in Play Mode and fixed with Stay-based pruning before this entry.
+- **Not verified:** keyboard-driven walking (tests moved the player by teleport and `CharacterController.Move`); visual appearance; behaviour at 60 fps with the Editor focused (timing logic is frame-rate independent but was only observed at ~10 fps). No automated test assembly exists yet.
+- **Next:** Phase 1 — `ItemDefinition` + central transfer operation (garden → player → shelf) so carried/shelf counts are data, not GameObject lists.
 
 <!-- Keep appending dated entries: files changed, checks run, unresolved blockers, next task. -->

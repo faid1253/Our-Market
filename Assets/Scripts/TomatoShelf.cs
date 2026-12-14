@@ -26,6 +26,9 @@ public class TomatoShelf : MonoBehaviour
     private readonly List<GameObject> displayedTomatoes =
         new List<GameObject>();
 
+    // Counts each player once, however many of their colliders overlap.
+    private readonly PlayerZoneOccupancy occupancy = new PlayerZoneOccupancy();
+
     private readonly Dictionary<PlayerCarryStack, float> timers =
         new Dictionary<PlayerCarryStack, float>();
 
@@ -38,66 +41,90 @@ public class TomatoShelf : MonoBehaviour
         Rigidbody rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
+
+        // Occupancy relies on OnTriggerStay every physics step; a sleeping
+        // body could stop those callbacks.
+        rb.sleepThreshold = 0f;
+    }
+
+    private void OnDisable()
+    {
+        // Unity re-sends OnTriggerEnter when the zone is re-enabled.
+        occupancy.Clear();
+        timers.Clear();
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        PlayerCarryStack player =
-            other.GetComponentInParent<PlayerCarryStack>();
-
-        if (player != null)
-        {
-            timers[player] = 0f;
-        }
+        OnPlayerEntered(occupancy.AddCollider(other, Time.fixedTime));
     }
 
     private void OnTriggerStay(Collider other)
     {
-        PlayerCarryStack player =
-            other.GetComponentInParent<PlayerCarryStack>();
+        // Only refreshes the collider's "last seen" time; no gameplay here.
+        OnPlayerEntered(occupancy.MarkSeen(other, Time.fixedTime));
+    }
 
-        if (player == null)
-            return;
-
-        if (!timers.ContainsKey(player))
-        {
-            timers[player] = 0f;
-        }
-
-        // Stop stocking when the player's stack is empty
-        // or when the shelf is full.
-        if (player.IsEmpty || storedTomatoes >= shelfCapacity)
-            return;
-
-        timers[player] += Time.fixedDeltaTime;
-
-        if (timers[player] >= depositInterval)
-        {
-            if (player.RemoveTomato())
-            {
-                storedTomatoes++;
-
-                SpawnDisplayTomato();
-
-                Debug.Log(
-                    "Shelf stocked: " +
-                    storedTomatoes + "/" + shelfCapacity
-                );
-            }
-
-            timers[player] = 0f;
-        }
+    private void OnPlayerEntered(PlayerCarryStack entered)
+    {
+        if (entered != null)
+            timers[entered] = 0f;
     }
 
     private void OnTriggerExit(Collider other)
     {
-        PlayerCarryStack player =
-            other.GetComponentInParent<PlayerCarryStack>();
+        PlayerCarryStack exited = occupancy.RemoveCollider(other);
 
-        if (player != null)
+        if (exited != null)
+            timers.Remove(exited);
+    }
+
+    private void Update()
+    {
+        occupancy.PruneInvalid(Time.fixedTime, Time.fixedDeltaTime, OnPlayerPruned);
+
+        // One timer step per player per frame, not per overlapping collider.
+        IReadOnlyList<PlayerCarryStack> players = occupancy.Players;
+
+        for (int i = 0; i < players.Count; i++)
         {
-            timers.Remove(player);
+            PlayerCarryStack player = players[i];
+
+            // Stop stocking when the player's stack is empty
+            // or when the shelf is full.
+            if (player.IsEmpty || storedTomatoes >= shelfCapacity)
+                continue;
+
+            float timer = timers[player] + Time.deltaTime;
+
+            if (timer >= depositInterval)
+            {
+                if (player.RemoveTomato())
+                {
+                    storedTomatoes++;
+
+                    SpawnDisplayTomato();
+
+                    Debug.Log(
+                        "Shelf stocked: " +
+                        storedTomatoes + "/" + shelfCapacity
+                    );
+                }
+
+                timer -= depositInterval;
+
+                // No catch-up bursts after a frame hitch.
+                if (timer >= depositInterval)
+                    timer = 0f;
+            }
+
+            timers[player] = timer;
         }
+    }
+
+    private void OnPlayerPruned(PlayerCarryStack player)
+    {
+        timers.Remove(player);
     }
 
     private void SpawnDisplayTomato()
